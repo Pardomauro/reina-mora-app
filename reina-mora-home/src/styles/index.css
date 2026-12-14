@@ -1,0 +1,199 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import 'tailwindcss';
+
+/*
+ * Tokens de diseño — Reina Mora
+ * Estética editorial sobre papel cálido (ver DESIGN.MD): titulares en serif,
+ * UI en sans, superficies planas que se elevan por cambio de tono (no sombras)
+ * y un único color de acción: el gris oscuro.
+ *
+ * Proporción 60 / 30 / 10:
+ *   60% fondo  → paper  #C9C5B1 (beige verdoso / greige)
+ *   30% tarjeta → cream  #FFFFFF (blanco; el token conserva el nombre "cream"
+ *                 porque es la superficie de tarjetas, paneles y campos)
+ *   10% texto / acento → ink #323232 (gris oscuro)
+ */
+@theme {
+  /* Colores base */
+  --color-paper: #c9c5b1; /* lienzo de la página (60%) */
+  --color-cream: #ffffff; /* tarjetas, paneles, campos y texto sobre oscuro (30%) */
+  --color-ink: #323232; /* texto, botones, acentos (10%) */
+
+  /* Neutros cálidos derivados (misma familia) */
+  --color-bone: #eeead6; /* placeholders de imagen, skeletons, avisos */
+  --color-line: #a9a38a; /* líneas finas sobre el lienzo */
+  --color-line-soft: #ebe8dc; /* líneas finas sobre las tarjetas blancas */
+  --color-mist: #5a504a; /* hover de links */
+  --color-muted: #4f4842; /* texto secundario (≥ 4.5:1 sobre el lienzo y el blanco) */
+  --color-ink-soft: #4a4a4a; /* hover de botones oscuros */
+
+  /* Tipografía */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Charter, Georgia, Cambria, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Escala tipográfica (uso: text-caption, text-body, text-heading-sm, ...) */
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: 0.01em;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-small--letter-spacing: 0;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-body--letter-spacing: -0.005em;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.55;
+  --text-body-lg--letter-spacing: -0.005em;
+  --text-heading-sm: 21px;
+  --text-heading-sm--line-height: 1.3;
+  --text-heading-sm--letter-spacing: -0.005em;
+  --text-heading: clamp(26px, 2.6vw, 36px);
+  --text-heading--line-height: 1.15;
+  --text-heading--letter-spacing: -0.01em;
+  --text-display: clamp(30px, 3.6vw, 46px);
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.015em;
+  --text-hero: clamp(40px, 6vw, 76px);
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.02em;
+
+  /* Tracking para etiquetas en mayúsculas */
+  --tracking-label: 0.12em;
+  --tracking-soft: 0.02em;
+
+  /* Espaciado — uso: p-s12, gap-s24, mt-s90 ... */
+  --spacing-s6: 6px;
+  --spacing-s12: 12px;
+  --spacing-s18: 18px;
+  --spacing-s24: 24px;
+  --spacing-s30: 30px;
+  --spacing-s36: 36px;
+  --spacing-s60: 60px;
+  --spacing-s90: 90px;
+  --spacing-s120: 120px;
+
+  /* Radios (tarjetas 24px como en DESIGN.MD) */
+  --radius-card: 24px;
+  --radius-inner: 16px;
+  --radius-control: 12px;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-paper font-sans text-body-lg font-normal text-ink;
+  }
+
+  /* Voz editorial: los titulares van en serif */
+  h1, h2, h3 {
+    @apply font-serif font-normal text-balance;
+    font-optical-sizing: auto;
+  }
+
+  h4, h5, h6, th {
+    font-weight: 500;
+  }
+
+  strong, b {
+    font-weight: 600;
+  }
+
+  ::selection {
+    @apply bg-ink text-cream;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-muted opacity-80;
+  }
+
+  /* Respeta "reducir movimiento" del sistema operativo */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Contenedor de página: ancho máximo 1280px centrado */
+  .container-page {
+    @apply mx-auto w-full max-w-[1280px] px-s18 md:px-s30;
+  }
+
+  /* Link subrayado persistente (convención editorial impresa) */
+  .link {
+    @apply cursor-pointer underline decoration-1 underline-offset-4 transition-colors hover:text-mist;
+  }
+
+  /* Etiqueta en mayúsculas (UI chrome) */
+  .label {
+    @apply text-caption font-medium uppercase tracking-label;
+  }
+
+  /* Pequeño encabezado de sección ("eyebrow") */
+  .eyebrow {
+    @apply text-caption font-medium uppercase tracking-label text-muted;
+  }
+
+  /* Tarjeta: superficie blanca sobre el lienzo crema, con línea fina y sin sombra */
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line/70 bg-cream;
+  }
+
+  /*
+   * Botones. El relleno usa el radio solo abajo (firma de DESIGN.MD:
+   * "una pestaña sacada de una pila"); el contorno, radio uniforme.
+   */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-s12 px-s30 py-[14px] text-small font-medium uppercase tracking-label transition-colors select-none;
+    @apply disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40;
+  }
+
+  .btn-solid {
+    @apply rounded-t-[2px] rounded-b-[10px] bg-ink text-cream hover:bg-ink-soft disabled:hover:bg-ink;
+  }
+
+  .btn-outline {
+    @apply rounded-[var(--radius-control)] border border-ink bg-transparent text-ink hover:bg-ink hover:text-cream disabled:hover:bg-transparent disabled:hover:text-ink;
+  }
+
+  .btn-cream {
+    @apply rounded-t-[2px] rounded-b-[10px] bg-cream text-ink hover:bg-paper;
+  }
+
+  /* "Saltar al contenido": invisible hasta recibir foco con el teclado */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-s12 focus:left-s12 focus:z-[60] focus:rounded-[var(--radius-control)] focus:bg-cream focus:px-s18 focus:py-s12 focus:text-body focus:underline;
+  }
+
+  /* Campo de formulario: superficie crema con línea fina */
+  .field {
+    @apply w-full rounded-[var(--radius-control)] border border-line bg-cream px-s18 py-[11px] text-body-lg text-ink outline-none transition-colors;
+    @apply hover:border-mist focus:border-ink focus:ring-1 focus:ring-ink;
+    @apply aria-invalid:border-ink aria-invalid:ring-1 aria-invalid:ring-ink;
+  }
+}

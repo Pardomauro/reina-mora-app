@@ -1,0 +1,28 @@
+# Red de seguridad para todo el repo (backend + frontend).
+# Cada proyecto tiene además su propio .gitignore.
+
+# Dependencias y builds
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# Variables de entorno: NUNCA subir secretos (sí se suben los .env.example)
+.env
+.env.*
+!.env.example
+
+# Cliente generado de Prisma (se regenera con `npm install`)
+backend-reina-mora/src/generated/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

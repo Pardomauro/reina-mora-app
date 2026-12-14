@@ -1,0 +1,218 @@
+// Reina Mora - modelo de datos
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum EstadoPedido {
+  PENDIENTE // el cliente encargó por la web, aún sin coordinar
+  CONFIRMADO // el admin coordinó el pago: cuenta como VENTA
+  ENTREGADO // venta entregada
+  CANCELADO // no se concretó
+}
+
+enum OrigenPedido {
+  WEB // generado desde el carrito
+  MANUAL // cargado por el admin (venta presencial, etc.)
+}
+
+enum TipoPerdida {
+  ROTURA
+  ROBO
+  DEVOLUCION
+  GASTO
+  OTRO
+}
+
+// ─────────────────────────────── Admin ───────────────────────────────
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(150)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  nombre       String   @db.VarChar(100)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  perdidas         Perdida[]
+  historialPrecios HistorialPrecio[]
+
+  @@map("admins")
+}
+
+// ─────────────────────────────── Catálogo ───────────────────────────────
+
+model Categoria {
+  id             Int      @id @default(autoincrement())
+  nombre         String   @unique @db.VarChar(100)
+  slug           String   @unique @db.VarChar(120)
+  descripcion    String?  @db.Text
+  imagenUrl      String?  @map("imagen_url") @db.VarChar(500)
+  imagenPublicId String?  @map("imagen_public_id") @db.VarChar(255) // id en Cloudinary
+  activa         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  productos Producto[]
+
+  @@map("categorias")
+}
+
+model Producto {
+  id          Int      @id @default(autoincrement())
+  categoriaId Int      @map("categoria_id")
+  nombre      String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(170)
+  descripcion String?  @db.Text
+  precio      Decimal  @db.Decimal(10, 2)
+  costo       Decimal? @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  activo      Boolean  @default(true)
+  destacado   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  categoria        Categoria         @relation(fields: [categoriaId], references: [id])
+  imagenes         ImagenProducto[]
+  historialPrecios HistorialPrecio[]
+  itemsCarrito     ItemCarrito[]
+  itemsPedido      ItemPedido[]
+  perdidas         Perdida[]
+
+  @@index([categoriaId])
+  @@index([activo, destacado])
+  @@map("productos")
+}
+
+model ImagenProducto {
+  id         Int    @id @default(autoincrement())
+  productoId Int    @map("producto_id")
+  url        String @db.VarChar(500)
+  publicId   String @map("public_id") @db.VarChar(255) // id en Cloudinary (para borrar)
+  orden      Int    @default(0)
+
+  producto Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@index([productoId])
+  @@map("imagenes_producto")
+}
+
+model HistorialPrecio {
+  id             Int      @id @default(autoincrement())
+  productoId     Int      @map("producto_id")
+  adminId        Int      @map("admin_id")
+  precioAnterior Decimal  @map("precio_anterior") @db.Decimal(10, 2)
+  precioNuevo    Decimal  @map("precio_nuevo") @db.Decimal(10, 2)
+  fecha          DateTime @default(now())
+
+  producto Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  admin    Admin    @relation(fields: [adminId], references: [id])
+
+  @@index([productoId, fecha])
+  @@map("historial_precios")
+}
+
+// ─────────────────────────────── Carrito (visitantes sin login) ───────────────────────────────
+
+model Carrito {
+  id        String   @id @default(uuid()) @db.Char(36) // = cartToken guardado en el frontend
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items ItemCarrito[]
+
+  @@index([updatedAt]) // limpieza de carritos abandonados
+  @@map("carritos")
+}
+
+model ItemCarrito {
+  id         Int    @id @default(autoincrement())
+  carritoId  String @map("carrito_id") @db.Char(36)
+  productoId Int    @map("producto_id")
+  cantidad   Int
+
+  carrito  Carrito  @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([carritoId, productoId])
+  @@map("items_carrito")
+}
+
+// ─────────────────────────────── Pedidos / Ventas ───────────────────────────────
+
+model Pedido {
+  id                Int          @id @default(autoincrement())
+  codigo            String       @unique @db.VarChar(20) // ej. RM-000123, se envía por WhatsApp
+  clienteNombre     String       @map("cliente_nombre") @db.VarChar(150) // nombre y apellido
+  // Obligatorios en el formulario web; opcionales en ventas manuales.
+  clienteTelefono   String?      @map("cliente_telefono") @db.VarChar(30)
+  clienteDireccion  String?      @map("cliente_direccion") @db.VarChar(255)
+  clienteEmail      String?      @map("cliente_email") @db.VarChar(150)
+  notas             String?      @db.Text // notas internas del admin
+  estado            EstadoPedido @default(PENDIENTE)
+  origen            OrigenPedido @default(WEB)
+  total             Decimal      @db.Decimal(10, 2)
+  fechaConfirmacion DateTime?    @map("fecha_confirmacion") // fecha de la venta (para gráficos)
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  items ItemPedido[]
+
+  @@index([estado, fechaConfirmacion])
+  @@index([createdAt])
+  @@map("pedidos")
+}
+
+model ItemPedido {
+  id             Int      @id @default(autoincrement())
+  pedidoId       Int      @map("pedido_id")
+  productoId     Int      @map("producto_id")
+  nombreProducto String   @map("nombre_producto") @db.VarChar(150) // snapshot
+  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(10, 2) // snapshot
+  costoUnitario  Decimal? @map("costo_unitario") @db.Decimal(10, 2) // snapshot
+  cantidad       Int
+  subtotal       Decimal  @db.Decimal(10, 2)
+
+  pedido   Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@index([pedidoId])
+  @@index([productoId])
+  @@map("items_pedido")
+}
+
+// ─────────────────────────────── Pérdidas ───────────────────────────────
+
+model Perdida {
+  id          Int         @id @default(autoincrement())
+  tipo        TipoPerdida
+  productoId  Int?        @map("producto_id")
+  cantidad    Int? // unidades afectadas del producto
+  // Movimiento de stock que generó: -N (rotura/robo), +N (devolución repuesta), 0 (no tocó stock).
+  // Se usa para revertirlo con exactitud si se borra la pérdida.
+  ajusteStock Int         @default(0) @map("ajuste_stock")
+  monto       Decimal     @db.Decimal(10, 2)
+  descripcion String?     @db.Text
+  fecha       DateTime    @default(now())
+  adminId     Int         @map("admin_id")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  producto Producto? @relation(fields: [productoId], references: [id])
+  admin    Admin     @relation(fields: [adminId], references: [id])
+
+  @@index([fecha])
+  @@index([productoId])
+  @@map("perdidas")
+}

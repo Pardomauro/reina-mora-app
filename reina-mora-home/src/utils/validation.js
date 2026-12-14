@@ -1,0 +1,188 @@
+// Validaciones del front que replican las reglas del backend
+
+import { moneyError } from './forms'
+
+const PHONE_RE = /^\+?[\d\s()-]+$/ // igual que TELEFONO_REGEX del backend (+ solo al inicio)
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function lengthError(value, min, max, label) {
+  if (value.length < min) return `${label} debe tener al menos ${min} caracteres.`
+  if (value.length > max) return `${label} puede tener hasta ${max} caracteres.`
+  return null
+}
+
+/**
+ * @param {{nombreApellido, telefono, direccion, email}} values
+ * @returns {Record<string, string>} errores por campo (vacío si es válido)
+ */
+export function validateCheckout(values) {
+  const errors = {}
+  const nombre = values.nombreApellido.trim()
+  const telefono = values.telefono.trim()
+  const direccion = values.direccion.trim()
+  const email = values.email.trim()
+
+  if (!nombre) errors.nombreApellido = 'Ingresá tu nombre y apellido.'
+  else {
+    const error = lengthError(nombre, 3, 150, 'El nombre')
+    if (error) errors.nombreApellido = error
+  }
+
+  if (!telefono) errors.telefono = 'Ingresá un teléfono de contacto.'
+  else if (!PHONE_RE.test(telefono)) errors.telefono = 'Usá solo números, espacios, guiones o paréntesis (el + solo al inicio).'
+  else {
+    const error = lengthError(telefono, 6, 30, 'El teléfono')
+    if (error) errors.telefono = error
+  }
+
+  if (!direccion) errors.direccion = 'Ingresá la dirección de entrega.'
+  else {
+    const error = lengthError(direccion, 5, 255, 'La dirección')
+    if (error) errors.direccion = error
+  }
+
+  if (!email) errors.email = 'Ingresá tu email.'
+  else if (!EMAIL_RE.test(email)) errors.email = 'El email no es válido.'
+
+  return errors
+}
+
+// ─── Admin ──────────────────────────────────────────────────
+
+/** Login: email válido y contraseña de 8 a 72 caracteres (README 6). */
+export function validateLogin({ email, password }) {
+  const errors = {}
+  if (!email.trim()) errors.email = 'Ingresá tu email.'
+  else if (!EMAIL_RE.test(email.trim())) errors.email = 'El email no es válido.'
+
+  if (!password) errors.password = 'Ingresá tu contraseña.'
+  else if (password.length < 8 || password.length > 72) errors.password = 'La contraseña tiene entre 8 y 72 caracteres.'
+  return errors
+}
+
+/** Categoría: nombre 2–100, descripción hasta 1000 (README 7.1). */
+export function validateCategory({ nombre, descripcion }) {
+  const errors = {}
+  const name = nombre.trim()
+  if (!name) errors.nombre = 'El nombre es obligatorio.'
+  else {
+    const error = lengthError(name, 2, 100, 'El nombre')
+    if (error) errors.nombre = error
+  }
+  if (descripcion.trim().length > 1000) errors.descripcion = 'La descripción puede tener hasta 1000 caracteres.'
+  return errors
+}
+
+/** Producto (README 7.2). Los valores llegan como texto desde el formulario. */
+export function validateProduct({ categoriaId, nombre, descripcion, precio, costo, stock }) {
+  const errors = {}
+  if (!categoriaId) errors.categoriaId = 'Elegí una categoría.'
+
+  const name = nombre.trim()
+  if (!name) errors.nombre = 'El nombre es obligatorio.'
+  else {
+    const error = lengthError(name, 2, 150, 'El nombre')
+    if (error) errors.nombre = error
+  }
+
+  if (descripcion.trim().length > 5000) errors.descripcion = 'La descripción puede tener hasta 5000 caracteres.'
+
+  const precioError = moneyError(precio, { label: 'El precio' })
+  if (precioError) errors.precio = precioError
+
+  const costoError = moneyError(costo, { label: 'El costo', required: false })
+  if (costoError) errors.costo = costoError
+
+  if (String(stock).trim() !== '' && !/^\d+$/.test(String(stock).trim())) {
+    errors.stock = 'El stock debe ser un número entero mayor o igual a 0.'
+  }
+  return errors
+}
+
+// ─── Pedidos (admin) ────────────────────────────────────────
+
+/**
+ * Datos del cliente en venta manual / corrección de pedido (README 7.3).
+ * Solo el nombre es obligatorio; el resto se valida si viene.
+ */
+export function validateOrderCustomer({ clienteNombre, clienteTelefono, clienteDireccion, clienteEmail }) {
+  const errors = {}
+  const name = clienteNombre.trim()
+  if (!name) errors.clienteNombre = 'El nombre es obligatorio.'
+  else {
+    const error = lengthError(name, 2, 150, 'El nombre')
+    if (error) errors.clienteNombre = error
+  }
+
+  const phone = clienteTelefono.trim()
+  if (phone && (!PHONE_RE.test(phone) || phone.length < 6 || phone.length > 30)) {
+    errors.clienteTelefono = 'Teléfono inválido: de 6 a 30 caracteres, números, espacios, guiones o paréntesis.'
+  }
+
+  if (clienteDireccion.trim().length > 255) errors.clienteDireccion = 'La dirección puede tener hasta 255 caracteres.'
+
+  const email = clienteEmail.trim()
+  if (email && (!EMAIL_RE.test(email) || email.length > 150)) errors.clienteEmail = 'El email no es válido.'
+
+  return errors
+}
+
+/** Ítems de la venta manual: [{ cantidad, precioUnitario (texto), stock }] */
+export function validateSaleItems(items) {
+  const errors = {}
+  if (items.length === 0) errors._items = 'Agregá al menos un producto.'
+  if (items.length > 50) errors._items = 'La venta puede tener hasta 50 productos.'
+
+  for (const item of items) {
+    const itemErrors = []
+    const qty = String(item.cantidad).trim()
+    if (!/^\d+$/.test(qty) || Number(qty) < 1 || Number(qty) > 999) itemErrors.push('Cantidad entre 1 y 999.')
+    else if (Number(qty) > item.stock) itemErrors.push(`Solo hay ${item.stock} en stock.`)
+
+    const priceError = moneyError(item.precioUnitario, { label: 'El precio', required: false })
+    if (priceError) itemErrors.push(priceError)
+
+    if (itemErrors.length) errors[item.productoId] = itemErrors.join(' ')
+  }
+  return errors
+}
+
+// ─── Pérdidas ───────────────────────────────────────────────
+
+/**
+ * Pérdida nueva según las reglas del tipo (README 4.4).
+ * @param values { tipo, productoId, cantidad, monto, descripcion }
+ * @param rules  LOSS_TYPES[tipo]
+ */
+export function validateLoss(values, rules) {
+  const errors = {}
+  if (!values.tipo) {
+    errors.tipo = 'Elegí el tipo de pérdida.'
+    return errors
+  }
+
+  if (rules.product === 'required' && !values.productoId) errors.productoId = 'Elegí el producto.'
+
+  if (values.productoId && rules.product !== 'none') {
+    const qty = String(values.cantidad).trim()
+    if (!/^\d+$/.test(qty) || Number(qty) < 1 || Number(qty) > 9999) errors.cantidad = 'Cantidad entre 1 y 9999.'
+  }
+
+  const montoError = moneyError(values.monto, { label: 'El monto', required: rules.monto === 'required', min: 0.01 })
+  if (montoError) errors.monto = montoError
+
+  const description = values.descripcion.trim()
+  if (rules.descripcionRequired && !description) errors.descripcion = 'Contá brevemente de qué se trata.'
+  if (description.length > 1000) errors.descripcion = 'La descripción puede tener hasta 1000 caracteres.'
+
+  return errors
+}
+
+/** Edición de pérdida: solo monto, descripción y fecha. */
+export function validateLossEdit({ monto, descripcion }) {
+  const errors = {}
+  const montoError = moneyError(monto, { label: 'El monto', min: 0.01 })
+  if (montoError) errors.monto = montoError
+  if (descripcion.trim().length > 1000) errors.descripcion = 'La descripción puede tener hasta 1000 caracteres.'
+  return errors
+}

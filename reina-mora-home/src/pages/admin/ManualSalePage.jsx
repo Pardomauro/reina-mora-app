@@ -14,7 +14,7 @@ import { validateOrderCustomer, validateSaleItems } from '../../utils/validation
 
 const INITIAL_CUSTOMER = { clienteNombre: '', clienteTelefono: '', clienteDireccion: '', clienteEmail: '' }
 
-/** Precio efectivo de un ítem: el especial si es válido, si no el actual. */
+/** Precio efectivo de un ítem: el especial si es válido, si no el actual (con el descuento vigente). */
 function unitPrice(item) {
   const special = parseMoney(item.precioUnitario)
   return Number.isNaN(special) ? item.precio : special
@@ -37,7 +37,17 @@ export default function ManualSalePage() {
   const addItem = (product) =>
     setItems((prev) => [
       ...prev,
-      { productoId: product.id, nombre: product.nombre, precio: product.precio, stock: product.stock, cantidad: '1', precioUnitario: '' },
+      {
+        productoId: product.id,
+        nombre: product.nombre,
+        // El backend cobra el precio con el descuento vigente si no hay precio especial
+        precio: product.precioFinal ?? product.precio,
+        precioLista: product.descuentoVigente ? product.precio : null,
+        descuento: product.descuentoVigente ? product.descuento : null,
+        stock: product.stock,
+        cantidad: '1',
+        precioUnitario: '',
+      },
     ])
 
   const updateItem = (productoId, key, value) =>
@@ -110,7 +120,14 @@ export default function ManualSalePage() {
                   <div className="col-span-2 md:col-span-1">
                     <p>{item.nombre}</p>
                     <p className="text-small text-muted">
-                      {formatCurrency(item.precio)} · stock {item.stock}
+                      {formatCurrency(item.precio)}
+                      {item.descuento && (
+                        <>
+                          {' '}
+                          (<s>{formatCurrency(item.precioLista)}</s> −{item.descuento} %)
+                        </>
+                      )}{' '}
+                      · stock {item.stock}
                     </p>
                   </div>
                   <Input

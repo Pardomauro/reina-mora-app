@@ -68,6 +68,7 @@ export class ProductosService {
       ...(query.activo !== undefined && { activo: query.activo }),
       ...(query.destacado !== undefined && { destacado: query.destacado }),
       ...(query.sinStock && { stock: 0 }),
+      ...(query.conDescuento && { descuento: { not: null } }),
     };
 
     const [productos, total] = await this.prisma.$transaction([

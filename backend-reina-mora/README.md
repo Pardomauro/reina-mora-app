@@ -1,6 +1,6 @@
 # Reina Mora — API (backend)
 
-API REST de la tienda de decoración **Reina Mora**: catálogo público, carrito sin login, pedidos que se envían por WhatsApp y panel de administración (productos, pedidos/ventas, pérdidas y estadísticas).
+API REST de la tienda de decoración **Reina Mora**: catálogo público, carrito sin login, pedidos que se envían por WhatsApp y panel de administración (productos, descuentos, pedidos/ventas, pérdidas y estadísticas).
 
 Este documento explica **cómo funciona el backend para poder consumirlo desde el frontend**.
 
@@ -143,10 +143,12 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 
 *Productos:*
 • 3 x Almohadón — $45.001,50
-• 1 x Vela — $2.000
+• 1 x Vela — $2.000 (20 % off)
 
 *Total:* $47.001,50
 ```
+
+(El "(20 % off)" aparece solo en los productos que se encargaron con descuento.)
 
 5. El pago se coordina por WhatsApp. El stock **no** se descuenta al encargar.
 
@@ -171,8 +173,18 @@ PENDIENTE ──► CONFIRMADO ──► ENTREGADO
 **Venta manual:** el admin puede registrar una venta hecha fuera de la web (presencial, Instagram, etc.):
 - nace **CONFIRMADA** con origen `MANUAL` y descuenta stock en el acto;
 - admite fecha pasada y precio especial por item.
+- sin precio especial, cobra el precio con el descuento vigente.
 
-### 4.4 Pérdidas
+### 4.4 Descuentos
+
+- Son un **porcentaje entero (1 a 90) por producto**, con una **fecha de fin opcional**. Se cargan en lote desde [`/api/admin/descuentos`](#75-descuentos--apiadmindescuentos).
+- El `precio` del producto **sigue siendo el de lista**: el descuento se calcula encima (`precio × (1 − % / 100)`, redondeado a 2 decimales). Aplicar o quitar un descuento no toca el historial de precios.
+- La fecha de fin es **inclusiva**: "hasta 2026-12-31" vale todo el 31 hasta las 23:59 (hora del servidor). Después deja de aplicarse sola, sin que haga falta quitarla.
+- Se aplica en la tienda, el carrito, el pedido web y la venta manual. El pedido guarda el precio cobrado y, aparte, el precio de lista y el %, así que el detalle no cambia si después cambia la promo.
+- Las estadísticas usan el precio cobrado, así que ventas y ganancias ya reflejan el descuento.
+- **Limitación:** el orden `precio_asc` / `precio_desc` del catálogo usa el precio de lista.
+
+### 4.5 Pérdidas
 
 | Tipo | Producto | Monto | Stock |
 |---|---|---|---|
@@ -183,7 +195,7 @@ PENDIENTE ──► CONFIRMADO ──► ENTREGADO
 - **Editar una pérdida:** solo se pueden cambiar `monto`, `descripcion` y `fecha`. Para corregir el tipo, el producto o la cantidad, hay que borrarla y cargarla de nuevo.
 - **Borrar una pérdida:** revierte su efecto en el stock.
 
-### 4.5 Imágenes
+### 4.6 Imágenes
 
 - El admin sube el archivo a la API y la API lo sube a Cloudinary y guarda la URL. El frontend **no** habla directo con Cloudinary.
 - Formatos: JPG, PNG o WEBP, de hasta 5 MB cada uno. Se valida el contenido real del archivo, no la extensión.
@@ -239,12 +251,17 @@ Producto (vista pública, **sin costo**):
   "slug": "almohadon-de-lino",
   "descripcion": "...",
   "precio": 15000.5,
+  "precioLista": null,
+  "descuento": null,
+  "descuentoHasta": null,
   "stock": 4,
   "destacado": true,
   "categoria": { "id": 1, "nombre": "Almohadones", "slug": "almohadones" },
   "imagenes": [ { "id": 10, "url": "https://res.cloudinary.com/...", "orden": 0 } ]
 }
 ```
+
+> `precio` es **lo que paga el cliente**. Si hay un [descuento](#44-descuentos) vigente, ya viene aplicado y se completan `precioLista` (para mostrar tachado), `descuento` (%) y `descuentoHasta` (`"YYYY-MM-DD"`, último día, o `null` si no vence). Sin promo vigente, los tres llegan en `null`.
 
 > Los productos con `stock: 0` **sí aparecen** en el catálogo, para que el front los muestre como "Sin stock". Agregarlos al carrito da 400.
 
@@ -271,6 +288,8 @@ Todas responden el carrito completo:
       "slug": "almohadon-de-lino",
       "imagen": "https://res.cloudinary.com/...",
       "precio": 15000.5,
+      "precioLista": null,
+      "descuento": null,
       "cantidad": 2,
       "subtotal": 30001,
       "stockDisponible": 4,
@@ -287,6 +306,7 @@ Todas responden el carrito completo:
 - `cantidad` debe estar entre 1 y 99 y no puede superar el stock (400 con mensaje).
 - El carrito admite hasta 50 productos distintos.
 - Si el stock bajó después de agregar un producto, `stockSuficiente` llega en `false`: conviene avisar al usuario antes de encargar.
+- `precio` y `subtotal` ya tienen el descuento vigente aplicado; `precioLista` y `descuento` funcionan igual que en el producto.
 - Un token mal formado da 400; uno inexistente, 404.
 
 ### Pedidos
@@ -322,7 +342,7 @@ Respuesta:
   "estado": "PENDIENTE",
   "clienteNombre": "Juana Pérez",
   "total": 47001.5,
-  "items": [ { "nombreProducto": "Almohadón", "precioUnitario": 15000.5, "cantidad": 3, "subtotal": 45001.5 } ],
+  "items": [ { "nombreProducto": "Almohadón", "precioUnitario": 15000.5, "precioLista": null, "descuento": null, "cantidad": 3, "subtotal": 45001.5 } ],
   "createdAt": "2026-12-11T19:30:00.000Z",
   "whatsappUrl": "https://wa.me/549...?text=..."
 }
@@ -398,6 +418,7 @@ Filtros del listado admin:
 | `activo` | `true` / `false` |
 | `destacado` | `true` / `false` |
 | `sinStock` | `true` = solo productos con stock 0 |
+| `conDescuento` | `true` = solo productos con descuento cargado (vigente o vencido) |
 | `orden`, `page`, `limit` | igual que en la tienda |
 
 Body de creación:
@@ -424,7 +445,13 @@ Body de creación:
 | `descripcion` | opcional, hasta 5000 caracteres |
 | `destacado` | opcional, booleano |
 
-Respuesta: igual a la [vista pública](#productos) más `categoriaId`, `costo`, `activo`, `createdAt` y `updatedAt`. Los endpoints de imágenes responden el producto actualizado.
+Respuesta: parecida a la [vista pública](#productos), con estas diferencias:
+
+- `precio` es el precio de **lista** (el que se edita), no el final.
+- No trae `precioLista`. En su lugar trae `descuento` (% cargado, aunque esté vencido), `descuentoHasta` (`"YYYY-MM-DD"` o `null`), `descuentoVigente` (booleano) y `precioFinal` (lo que se cobra hoy).
+- Suma `categoriaId`, `costo`, `activo`, `createdAt` y `updatedAt`.
+
+Los endpoints de imágenes responden el producto actualizado.
 
 Cada cambio de precio se registra solo en el historial:
 
@@ -458,10 +485,10 @@ Fila del listado:
 Detalle: los mismos campos (sin `cantidadItems`) más `notas` e `items`:
 
 ```json
-"items": [ { "id": 1, "productoId": 3, "nombreProducto": "Almohadón", "precioUnitario": 15000.5, "costoUnitario": 8000, "cantidad": 3, "subtotal": 45001.5 } ]
+"items": [ { "id": 1, "productoId": 3, "nombreProducto": "Almohadón", "precioUnitario": 12000.4, "precioLista": 15000.5, "descuento": 20, "costoUnitario": 8000, "cantidad": 3, "subtotal": 36001.2 } ]
 ```
 
-> `nombreProducto`, `precioUnitario` y `costoUnitario` son una **foto al momento del pedido**: si después cambia el precio del producto, el pedido no cambia.
+> `nombreProducto`, `precioUnitario`, `precioLista`, `descuento` y `costoUnitario` son una **foto al momento del pedido**: si después cambia el precio o la promo del producto, el pedido no cambia. `precioUnitario` es el precio cobrado; `precioLista` y `descuento` son `null` si el item no tuvo descuento.
 
 Venta manual:
 
@@ -484,7 +511,7 @@ Venta manual:
 | `clienteTelefono`, `clienteDireccion`, `clienteEmail`, `notas` | opcionales |
 | `fecha` | opcional (por defecto ahora); no puede ser futura |
 | `items` | 1–50 items, sin productos repetidos; `cantidad` entre 1 y 999 |
-| `precioUnitario` | opcional; precio especial (si no se envía, usa el precio actual) |
+| `precioUnitario` | opcional; precio especial (si no se envía, usa el precio actual con el descuento vigente) |
 
 Errores:
 - 409 si no hay stock suficiente.
@@ -502,7 +529,7 @@ Errores:
 
 Filtros del listado: `tipo`, `productoId`, `desde` / `hasta` (por fecha de la pérdida), `page` y `limit`.
 
-Ejemplos de body (reglas por tipo en [4.4](#44-pérdidas)):
+Ejemplos de body (reglas por tipo en [4.5](#45-pérdidas)):
 
 ```jsonc
 // Rotura: el monto se calcula solo
@@ -534,6 +561,27 @@ Respuesta:
 ```
 
 `ajusteStock` indica cuánto movió el stock: negativo si lo descontó, positivo si lo repuso, 0 si no lo tocó.
+
+### 7.5 Descuentos — `/api/admin/descuentos`
+
+Ver cómo funcionan en [4.4 Descuentos](#44-descuentos).
+
+| Método | Ruta | Body | Descripción |
+|---|---|---|---|
+| POST | `/aplicar` | `{ "porcentaje": 20, "hasta"?: "2026-12-31", "productoIds": [1, 2] }` o `{ "porcentaje": 20, "todos": true }` | aplica el descuento; **reemplaza** el que tuvieran |
+| POST | `/quitar` | `{ "productoIds": [1, 2] }` o `{ "todos": true }` | quita el descuento (el producto vuelve a su precio de lista) |
+
+Ambos responden `200` con `{ "actualizados": 12 }`.
+
+| Campo | Regla |
+|---|---|
+| `porcentaje` | obligatorio en `/aplicar`; entero de 1 a 90 |
+| `hasta` | opcional; `YYYY-MM-DD`, último día **inclusive**; no puede ser pasado (hoy sí). Sin enviar = sin vencimiento |
+| `productoIds` | 1 a 500 ids distintos; todos tienen que existir (400 con los que faltan) |
+| `todos` | `true`. En `/aplicar` abarca **todos los productos activos**; en `/quitar`, todos los que tengan descuento |
+
+- Hay que mandar `productoIds` **o** `todos`, nunca los dos ni ninguno (400).
+- Para listar los productos en promo: `GET /api/admin/productos?conDescuento=true`. Incluye los vencidos (`descuentoVigente: false`), para poder quitarlos.
 
 ---
 
@@ -647,11 +695,11 @@ Pedido ───< ItemPedido >───────────┘
 |---|---|
 | `admins` | contraseña hasheada con bcrypt |
 | `categorias` | `slug` único; `activa` = borrado lógico; imagen en Cloudinary |
-| `productos` | `precio` y `costo` en Decimal(10,2); `activo` = borrado lógico; `destacado` para la home |
+| `productos` | `precio` (de lista) y `costo` en Decimal(10,2); `activo` = borrado lógico; `destacado` para la home; `descuento` (%) y `descuento_hasta` (fin **exclusivo**: 00:00 del día siguiente al último día) |
 | `imagenes_producto` | url + `publicId` de Cloudinary + `orden` |
 | `historial_precios` | cada cambio de precio, con el admin que lo hizo |
 | `carritos` / `items_carrito` | carrito anónimo (id = token UUID); se borran tras 30 días sin uso |
-| `pedidos` / `items_pedido` | `codigo` RM-xxxxxx; items con snapshot de nombre, precio y costo |
+| `pedidos` / `items_pedido` | `codigo` RM-xxxxxx; items con snapshot de nombre, precio cobrado, precio de lista y % de descuento, y costo |
 | `perdidas` | tipo, monto, producto opcional y `ajusteStock` |
 
 Las categorías y productos **no se borran físicamente**: se desactivan, para no romper pedidos, historial ni estadísticas.

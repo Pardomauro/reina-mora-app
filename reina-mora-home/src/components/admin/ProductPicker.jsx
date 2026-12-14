@@ -66,7 +66,10 @@ export default function ProductPicker({ onSelect, excludeIds = [], requireStock 
                       <ProductImage src={getMainImage(product)} alt="" />
                     </span>
                     <span className="flex-1">{product.nombre}</span>
-                    <span className="text-small text-muted tabular-nums">{formatCurrency(product.precio)}</span>
+                    <span className="text-small text-muted tabular-nums">
+                      {product.descuentoVigente && <span className="mr-s6">−{product.descuento} %</span>}
+                      {formatCurrency(product.precioFinal ?? product.precio)}
+                    </span>
                     <span className="w-20 text-right text-small text-muted">
                       {product.stock <= 0 ? 'sin stock' : `stock ${product.stock}`}
                     </span>

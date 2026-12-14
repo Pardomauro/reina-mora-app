@@ -1,4 +1,5 @@
 import { toNumber } from '../common/utils/decimal.js';
+import { precioDeVenta, ultimoDiaDeDescuento } from '../common/utils/descuento.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { OrdenProducto } from './dto/query-productos.dto.js';
 
@@ -22,14 +23,22 @@ export function orderByProducto(orden: OrdenProducto): Prisma.ProductoOrderByWit
   }
 }
 
-/** Lo que ve un visitante: sin costo ni datos internos. */
+/**
+ * Lo que ve un visitante: sin costo ni datos internos.
+ * `precio` es el precio a pagar (con el descuento vigente aplicado);
+ * `precioLista`, `descuento` y `descuentoHasta` solo vienen con valor si hay promo vigente.
+ */
 export function toProductoPublico(p: ProductoConRelaciones) {
+  const venta = precioDeVenta(p);
   return {
     id: p.id,
     nombre: p.nombre,
     slug: p.slug,
     descripcion: p.descripcion,
-    precio: toNumber(p.precio),
+    precio: toNumber(venta.precioFinal),
+    precioLista: toNumber(venta.precioLista),
+    descuento: venta.descuento,
+    descuentoHasta: venta.descuento ? ultimoDiaDeDescuento(p.descuentoHasta) : null,
     stock: p.stock,
     destacado: p.destacado,
     categoria: p.categoria,
@@ -37,10 +46,26 @@ export function toProductoPublico(p: ProductoConRelaciones) {
   };
 }
 
-/** Lo que ve el admin: todo, incluido costo y estado. */
+/**
+ * Lo que ve el admin: todo, incluido costo y estado.
+ * `precio` es el precio de LISTA (el que se edita); la promo va aparte, aunque esté vencida.
+ */
 export function toProductoAdmin(p: ProductoConRelaciones) {
+  const venta = precioDeVenta(p);
   return {
-    ...toProductoPublico(p),
+    id: p.id,
+    nombre: p.nombre,
+    slug: p.slug,
+    descripcion: p.descripcion,
+    precio: toNumber(p.precio),
+    descuento: p.descuento,
+    descuentoHasta: ultimoDiaDeDescuento(p.descuentoHasta),
+    descuentoVigente: venta.descuento !== null,
+    precioFinal: toNumber(venta.precioFinal),
+    stock: p.stock,
+    destacado: p.destacado,
+    categoria: p.categoria,
+    imagenes: p.imagenes,
     categoriaId: p.categoriaId,
     costo: toNumber(p.costo),
     activo: p.activo,

@@ -40,6 +40,8 @@ export function toPedidoDetalle(p: PedidoConItems) {
       productoId: i.productoId,
       nombreProducto: i.nombreProducto,
       precioUnitario: toNumber(i.precioUnitario),
+      precioLista: toNumber(i.precioLista),
+      descuento: i.descuento,
       costoUnitario: toNumber(i.costoUnitario),
       cantidad: i.cantidad,
       subtotal: toNumber(i.subtotal),
@@ -57,6 +59,8 @@ export function toPedidoPublico(p: PedidoConItems) {
     items: p.items.map((i) => ({
       nombreProducto: i.nombreProducto,
       precioUnitario: toNumber(i.precioUnitario),
+      precioLista: toNumber(i.precioLista),
+      descuento: i.descuento,
       cantidad: i.cantidad,
       subtotal: toNumber(i.subtotal),
     })),

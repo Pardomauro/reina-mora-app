@@ -12,6 +12,7 @@ import { CategoriasModule } from './categorias/categorias.module.js';
 import { CloudinaryModule } from './cloudinary/cloudinary.module.js';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 import { validateEnv } from './config/env.validation.js';
+import { DescuentosModule } from './descuentos/descuentos.module.js';
 import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
 import { PerdidasModule } from './perdidas/perdidas.module.js';
@@ -29,6 +30,7 @@ import { ProductosModule } from './productos/productos.module.js';
     AuthModule,
     CategoriasModule,
     ProductosModule,
+    DescuentosModule,
     CarritoModule,
     PedidosModule,
     PerdidasModule,

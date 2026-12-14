@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { paginate } from '../common/dto/pagination-query.dto.js';
+import { precioDeVenta } from '../common/utils/descuento.js';
 import { EstadoPedido, OrigenPedido, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActualizarPedidoDto } from './dto/actualizar-pedido.dto.js';
@@ -150,14 +151,21 @@ export class AdminPedidosService {
       const productos = await tx.producto.findMany({ where: { id: { in: ids } } });
       const porId = new Map(productos.map((p) => [p.id, p]));
 
+      const ahora = new Date();
       const items: ItemSnapshot[] = dto.items.map((i) => {
         const producto = porId.get(i.productoId);
         if (!producto) throw new BadRequestException(`El producto ${i.productoId} no existe`);
+        // Un precio especial manda sobre la promo; si no, se cobra el precio con descuento vigente.
+        const venta =
+          i.precioUnitario !== undefined
+            ? { precioFinal: new Prisma.Decimal(i.precioUnitario), precioLista: null, descuento: null }
+            : precioDeVenta(producto, ahora);
         return {
           productoId: producto.id,
           nombreProducto: producto.nombre,
-          precioUnitario:
-            i.precioUnitario !== undefined ? new Prisma.Decimal(i.precioUnitario) : producto.precio,
+          precioUnitario: venta.precioFinal,
+          precioLista: venta.precioLista,
+          descuento: venta.descuento,
           costoUnitario: producto.costo,
           cantidad: i.cantidad,
         };

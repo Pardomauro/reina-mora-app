@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import AddToCartButton from '../../components/store/AddToCartButton'
 import EmptyState from '../../components/store/EmptyState'
 import ImageGallery from '../../components/store/ImageGallery'
+import Price from '../../components/store/Price'
 import ProductGrid from '../../components/store/ProductGrid'
 import QuantitySelector from '../../components/store/QuantitySelector'
 import ErrorMessage from '../../components/ui/ErrorMessage'
@@ -12,7 +13,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFetch } from '../../hooks/useFetch'
 import { catalogService } from '../../services/catalogService'
 import { CART_MAX_QTY } from '../../utils/constants'
-import { formatCurrency } from '../../utils/format'
+import { formatDay } from '../../utils/format'
 import { getSortedImages, getStockLabel } from '../../utils/product'
 
 export default function ProductDetailPage() {
@@ -83,11 +84,22 @@ function ProductDetail({ product }) {
             <h1 className="text-display md:text-[clamp(36px,4vw,54px)]">{product.nombre}</h1>
 
             <div className="flex flex-wrap items-center gap-s18">
-              <p className="font-serif text-heading tabular-nums">{formatCurrency(product.precio)}</p>
+              <p>
+                <Price
+                  price={product.precio}
+                  listPrice={product.precioLista}
+                  discount={product.descuento}
+                  className="font-serif text-heading"
+                  listClassName="text-body-lg"
+                />
+              </p>
               <p className="rounded-full border border-line px-s12 py-1 text-small text-muted">
                 {getStockLabel(product.stock)}
               </p>
             </div>
+            {product.descuento && product.descuentoHasta && (
+              <p className="-mt-s12 text-small text-muted">Precio promocional hasta el {formatDay(product.descuentoHasta)}.</p>
+            )}
 
             <div className="card flex flex-col gap-s18 p-s24">
               {!soldOut && (

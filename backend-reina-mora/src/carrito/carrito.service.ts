@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { toNumber } from '../common/utils/decimal.js';
+import { precioDeVenta } from '../common/utils/descuento.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActualizarItemDto } from './dto/actualizar-item.dto.js';
@@ -143,14 +144,18 @@ export class CarritoService {
   }
 
   private toResponse(carrito: CarritoConItems, avisos: string[]) {
+    const ahora = new Date();
     const items = carrito.items.map((i) => {
-      const precio = toNumber(i.producto.precio);
+      const venta = precioDeVenta(i.producto, ahora);
+      const precio = toNumber(venta.precioFinal);
       return {
         productoId: i.productoId,
         nombre: i.producto.nombre,
         slug: i.producto.slug,
         imagen: i.producto.imagenes[0]?.url ?? null,
         precio,
+        precioLista: toNumber(venta.precioLista),
+        descuento: venta.descuento,
         cantidad: i.cantidad,
         subtotal: Math.round(precio * i.cantidad * 100) / 100,
         stockDisponible: i.producto.stock,

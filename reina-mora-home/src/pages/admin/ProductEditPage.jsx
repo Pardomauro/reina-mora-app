@@ -14,7 +14,7 @@ import TextLink from '../../components/ui/TextLink'
 import { useFetch } from '../../hooks/useFetch'
 import { adminCategoriesService } from '../../services/adminCategoriesService'
 import { adminProductsService } from '../../services/adminProductsService'
-import { formatCurrency, formatDate } from '../../utils/format'
+import { formatCurrency, formatDate, formatDay } from '../../utils/format'
 
 export default function ProductEditPage() {
   const { id } = useParams()
@@ -150,6 +150,7 @@ export default function ProductEditPage() {
           {!isNew && (
             <div className="flex flex-col gap-s60">
               <ImageManager product={current} onChange={(updated) => product.setData((prev) => ({ ...prev, ...updated }))} />
+              <DiscountInfo product={current} />
               <PriceHistory productId={current.id} price={current.precio} />
             </div>
           )}
@@ -177,6 +178,35 @@ export default function ProductEditPage() {
         />
       )}
     </>
+  )
+}
+
+/** Promo del producto (solo lectura: se carga desde la página Descuentos). */
+function DiscountInfo({ product }) {
+  return (
+    <section className="flex flex-col gap-s12">
+      <h2 className="text-heading-sm">Descuento</h2>
+      {product.descuento ? (
+        <p className="text-body">
+          {product.descuentoVigente ? (
+            <>
+              −{product.descuento} %: se vende a <strong className="font-medium">{formatCurrency(product.precioFinal)}</strong> en lugar de{' '}
+              {formatCurrency(product.precio)}
+              {product.descuentoHasta ? `, hasta el ${formatDay(product.descuentoHasta)}.` : ', sin fecha de fin.'}
+            </>
+          ) : (
+            <>
+              El descuento de {product.descuento} % venció el {formatDay(product.descuentoHasta)}. Se vende a precio de lista.
+            </>
+          )}
+        </p>
+      ) : (
+        <p className="text-body text-muted">Sin descuento.</p>
+      )}
+      <TextLink to="/admin/descuentos" className="text-small">
+        {product.descuento ? 'Cambiar o quitar en Descuentos' : 'Aplicar uno en Descuentos'}
+      </TextLink>
+    </section>
   )
 }
 

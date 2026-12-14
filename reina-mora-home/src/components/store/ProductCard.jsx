@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { cn } from '../../utils/cn'
-import { formatCurrency } from '../../utils/format'
 import { getMainImage } from '../../utils/product'
+import Price, { DiscountBadge } from './Price'
 import ProductImage from './ProductImage'
 
 /** Tarjeta crema: imagen + nombre en serif + precio (DESIGN.MD "Release Card"). */
@@ -25,6 +25,7 @@ export default function ProductCard({ product }) {
             Sin stock
           </span>
         )}
+        {product.descuento && <DiscountBadge percent={product.descuento} className="absolute top-s12 right-s12 py-1" />}
       </Link>
       <div className="flex flex-1 flex-col gap-s6 px-s6 pt-s18 pb-s12">
         <Link
@@ -33,7 +34,15 @@ export default function ProductCard({ product }) {
         >
           {product.nombre}
         </Link>
-        <p className="mt-auto text-body font-medium tabular-nums text-ink">{formatCurrency(product.precio)}</p>
+        <p className="mt-auto text-body">
+          <Price
+            price={product.precio}
+            listPrice={product.precioLista}
+            discount={product.descuento}
+            showBadge={false}
+            className="font-medium text-ink"
+          />
+        </p>
       </div>
     </article>
   )

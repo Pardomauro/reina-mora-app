@@ -5,7 +5,8 @@ const BASE = '/admin/productos'
 export const adminProductsService = {
   /**
    * Listado paginado (activos e inactivos).
-   * @param {{categoriaId?, buscar?, activo?, destacado?, sinStock?, orden?, page?, limit?}} params
+   * `precio` es el de lista; la promo llega en `descuento`, `descuentoHasta`, `descuentoVigente` y `precioFinal`.
+   * @param {{categoriaId?, buscar?, activo?, destacado?, sinStock?, conDescuento?, orden?, page?, limit?}} params
    */
   list: (params, options) => adminApi.get(BASE, { ...options, params }),
 

@@ -81,6 +81,10 @@ model Producto {
   stock       Int      @default(0)
   activo      Boolean  @default(true)
   destacado   Boolean  @default(false)
+  // Promoción: porcentaje (1-90) sobre `precio`, que sigue siendo el precio de lista.
+  descuento      Int?
+  // Fin EXCLUSIVO de la promo (00:00 del día siguiente al último día). null = sin vencimiento.
+  descuentoHasta DateTime? @map("descuento_hasta")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -180,7 +184,9 @@ model ItemPedido {
   pedidoId       Int      @map("pedido_id")
   productoId     Int      @map("producto_id")
   nombreProducto String   @map("nombre_producto") @db.VarChar(150) // snapshot
-  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(10, 2) // snapshot
+  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(10, 2) // snapshot: precio cobrado
+  precioLista    Decimal? @map("precio_lista") @db.Decimal(10, 2) // snapshot: solo si tuvo descuento
+  descuento      Int? // snapshot: % aplicado (null = sin descuento)
   costoUnitario  Decimal? @map("costo_unitario") @db.Decimal(10, 2) // snapshot
   cantidad       Int
   subtotal       Decimal  @db.Decimal(10, 2)

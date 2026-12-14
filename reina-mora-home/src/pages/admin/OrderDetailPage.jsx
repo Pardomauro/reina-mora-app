@@ -123,7 +123,29 @@ function OrderItems({ order }) {
         ),
     },
     { key: 'cantidad', header: 'Cant.', align: 'right' },
-    { key: 'precioUnitario', header: 'Precio', align: 'right', render: (item) => formatCurrency(item.precioUnitario) },
+    {
+      key: 'precioUnitario',
+      header: 'Precio',
+      align: 'right',
+      render: (item) =>
+        item.descuento && item.precioLista ? (
+          <span className="inline-flex flex-col items-end">
+            <span>
+              <span className="sr-only">Precio con descuento: </span>
+              {formatCurrency(item.precioUnitario)}
+            </span>
+            <span className="text-caption text-muted">
+              <s>
+                <span className="sr-only">Antes: </span>
+                {formatCurrency(item.precioLista)}
+              </s>{' '}
+              −{item.descuento} %
+            </span>
+          </span>
+        ) : (
+          formatCurrency(item.precioUnitario)
+        ),
+    },
     {
       key: 'costoUnitario',
       header: 'Costo',
@@ -137,7 +159,7 @@ function OrderItems({ order }) {
     <section className="flex flex-col gap-s18">
       <h2 className="text-heading-sm">Productos</h2>
       <DataTable columns={columns} rows={items} minWidth={520} />
-      <p className="text-caption text-muted">Precios y costos tomados al momento del pedido.</p>
+      <p className="text-caption text-muted">Precios (con el descuento que tenían) y costos tomados al momento del pedido.</p>
 
       <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-y-s6 text-body tabular-nums">
         <dt>Total</dt>

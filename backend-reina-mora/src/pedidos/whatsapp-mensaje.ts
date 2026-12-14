@@ -14,7 +14,9 @@ export function formatMonto(valor: number): string {
 
 export function armarMensajePedido(pedido: PedidoConItems): string {
   const lineasProductos = pedido.items.map(
-    (i) => `• ${i.cantidad} x ${i.nombreProducto} — ${formatMonto(i.subtotal.toNumber())}`,
+    (i) =>
+      `• ${i.cantidad} x ${i.nombreProducto} — ${formatMonto(i.subtotal.toNumber())}` +
+      (i.descuento ? ` (${i.descuento} % off)` : ''),
   );
 
   return [

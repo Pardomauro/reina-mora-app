@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { precioDeVenta } from '../common/utils/descuento.js';
 import { EstadoPedido, OrigenPedido } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CrearPedidoDto } from './dto/crear-pedido.dto.js';
@@ -35,6 +36,7 @@ export class PedidosService {
       if (!carrito) throw new NotFoundException('Carrito no encontrado');
       if (carrito.items.length === 0) throw new BadRequestException('El carrito está vacío');
 
+      const ahora = new Date();
       const items: ItemSnapshot[] = carrito.items.map(({ producto, cantidad }) => {
         if (!producto.activo || !producto.categoria.activa) {
           throw new BadRequestException(`"${producto.nombre}" ya no está disponible. Quitalo del carrito.`);
@@ -44,10 +46,13 @@ export class PedidosService {
             `Solo hay ${producto.stock} unidades disponibles de "${producto.nombre}"`,
           );
         }
+        const venta = precioDeVenta(producto, ahora);
         return {
           productoId: producto.id,
           nombreProducto: producto.nombre,
-          precioUnitario: producto.precio,
+          precioUnitario: venta.precioFinal,
+          precioLista: venta.precioLista,
+          descuento: venta.descuento,
           costoUnitario: producto.costo,
           cantidad,
         };

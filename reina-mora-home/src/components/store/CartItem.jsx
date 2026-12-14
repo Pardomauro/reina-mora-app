@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../../hooks/useCart'
 import { CART_MAX_QTY } from '../../utils/constants'
 import { formatCurrency } from '../../utils/format'
+import Price from './Price'
 import ProductImage from './ProductImage'
 import QuantitySelector from './QuantitySelector'
 
@@ -39,7 +40,9 @@ export default function CartItem({ item, onNavigate }) {
           </Link>
           <span className="shrink-0 font-medium tabular-nums">{formatCurrency(item.subtotal)}</span>
         </div>
-        <p className="text-small text-muted">{formatCurrency(item.precio)} c/u</p>
+        <p className="text-small text-muted">
+          <Price price={item.precio} listPrice={item.precioLista} discount={item.descuento} suffix=" c/u" />
+        </p>
 
         {!item.stockSuficiente && (
           <p className="text-small">

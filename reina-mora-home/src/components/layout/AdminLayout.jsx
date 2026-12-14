@@ -15,6 +15,7 @@ const ADMIN_NAV = [
   { to: '/admin/ventas/nueva', label: 'Venta manual' },
   { to: '/admin/productos', label: 'Productos' },
   { to: '/admin/categorias', label: 'Categorías' },
+  { to: '/admin/descuentos', label: 'Descuentos' },
   { to: '/admin/perdidas', label: 'Pérdidas' },
 ]
 

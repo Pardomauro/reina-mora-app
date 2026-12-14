@@ -12,11 +12,12 @@ import TextLink from '../../components/ui/TextLink'
 import { useFetch } from '../../hooks/useFetch'
 import { adminCategoriesService } from '../../services/adminCategoriesService'
 import { adminProductsService } from '../../services/adminProductsService'
+import { cn } from '../../utils/cn'
 import { formatCurrency } from '../../utils/format'
 import { getMainImage } from '../../utils/product'
 
 const PAGE_SIZE = 20
-const FILTER_KEYS = ['buscar', 'categoriaId', 'activo', 'destacado', 'sinStock']
+const FILTER_KEYS = ['buscar', 'categoriaId', 'activo', 'destacado', 'sinStock', 'conDescuento']
 
 const ACTIVE_OPTIONS = [
   { value: 'true', label: 'Activos' },
@@ -27,10 +28,12 @@ const FEATURED_OPTIONS = [
   { value: 'false', label: 'No destacados' },
 ]
 const STOCK_OPTIONS = [{ value: 'true', label: 'Sin stock' }]
+const DISCOUNT_OPTIONS = [{ value: 'true', label: 'Con descuento' }]
 
+/** Margen con el precio que se cobra hoy (con el descuento vigente, si hay). */
 function margin(product) {
   if (product.costo === null || product.costo === undefined) return null
-  return product.precio - product.costo
+  return (product.precioFinal ?? product.precio) - product.costo
 }
 
 export default function ProductsPage() {
@@ -109,6 +112,23 @@ export default function ProductsPage() {
     { key: 'categoria', header: 'Categoría', render: (product) => <span className="text-muted">{product.categoria?.nombre}</span> },
     { key: 'precio', header: 'Precio', align: 'right', render: (product) => formatCurrency(product.precio) },
     {
+      key: 'descuento',
+      header: 'Desc.',
+      align: 'right',
+      render: (product) =>
+        product.descuento ? (
+          <Link
+            to="/admin/descuentos"
+            className={cn('whitespace-nowrap hover:text-mist', !product.descuentoVigente && 'text-muted line-through')}
+            title={product.descuentoVigente ? `Precio final ${formatCurrency(product.precioFinal)}` : 'Vencido'}
+          >
+            −{product.descuento} %
+          </Link>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    {
       key: 'costo',
       header: 'Costo',
       align: 'right',
@@ -154,7 +174,7 @@ export default function ProductsPage() {
         }
       />
 
-      <div className="mb-s30 grid gap-s18 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-s30 grid gap-s18 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Input type="search" label="Buscar" placeholder="Nombre del producto" value={searchText} onChange={handleSearch} />
         <Select
           label="Categoría"
@@ -184,6 +204,13 @@ export default function ProductsPage() {
           value={filters.sinStock}
           onChange={(event) => setFilter('sinStock', event.target.value)}
         />
+        <Select
+          label="Descuento"
+          placeholder="Todos"
+          options={DISCOUNT_OPTIONS}
+          value={filters.conDescuento}
+          onChange={(event) => setFilter('conDescuento', event.target.value)}
+        />
       </div>
 
       {hasFilters && (
@@ -199,7 +226,7 @@ export default function ProductsPage() {
           columns={columns}
           rows={rows}
           loading={products.loading}
-          minWidth={860}
+          minWidth={920}
           empty={hasFilters ? 'Ningún producto coincide con los filtros.' : 'Todavía no hay productos. Creá el primero.'}
         />
       )}

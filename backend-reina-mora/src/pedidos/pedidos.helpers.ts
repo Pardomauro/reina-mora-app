@@ -8,7 +8,11 @@ type Tx = Prisma.TransactionClient;
 export interface ItemSnapshot {
   productoId: number;
   nombreProducto: string;
+  /** Precio cobrado (ya con descuento, si lo hubo). */
   precioUnitario: Prisma.Decimal;
+  /** Precio de lista y % aplicado; null si se vendió sin descuento. */
+  precioLista: Prisma.Decimal | null;
+  descuento: number | null;
   costoUnitario: Prisma.Decimal | null;
   cantidad: number;
 }

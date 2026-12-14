@@ -1,5 +1,6 @@
 // Validaciones del front que replican las reglas del backend
 
+import { DISCOUNT_MAX, DISCOUNT_MAX_IDS, DISCOUNT_MIN } from './constants'
 import { moneyError } from './forms'
 
 const PHONE_RE = /^\+?[\d\s()-]+$/ // igual que TELEFONO_REGEX del backend (+ solo al inicio)
@@ -143,6 +144,29 @@ export function validateSaleItems(items) {
     if (priceError) itemErrors.push(priceError)
 
     if (itemErrors.length) errors[item.productoId] = itemErrors.join(' ')
+  }
+  return errors
+}
+
+// ─── Descuentos ─────────────────────────────────────────────
+
+/**
+ * Formulario de descuento. `hasta` es "YYYY-MM-DD" o vacío; `today` en el mismo formato.
+ * @returns {Record<string, string>}
+ */
+export function validateDiscount({ porcentaje, hasta, alcance, seleccionados }, today) {
+  const errors = {}
+  const pct = String(porcentaje).trim()
+  if (!pct) errors.porcentaje = 'Ingresá el porcentaje.'
+  else if (!/^\d+$/.test(pct) || Number(pct) < DISCOUNT_MIN || Number(pct) > DISCOUNT_MAX) {
+    errors.porcentaje = `Tiene que ser un número entero entre ${DISCOUNT_MIN} y ${DISCOUNT_MAX}.`
+  }
+
+  if (hasta && hasta < today) errors.hasta = 'La fecha no puede ser anterior a hoy.'
+
+  if (alcance === 'seleccion') {
+    if (seleccionados === 0) errors.alcance = 'Elegí al menos un producto de la lista.'
+    else if (seleccionados > DISCOUNT_MAX_IDS) errors.alcance = `Podés elegir hasta ${DISCOUNT_MAX_IDS} productos por vez.`
   }
   return errors
 }

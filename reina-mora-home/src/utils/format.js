@@ -29,6 +29,16 @@ export function formatDate(iso, { withTime = false } = {}) {
   })
 }
 
+/**
+ * Día sin hora de la API ("2026-12-31") → "31/12/2026".
+ * No usa `new Date`: "2026-12-31" se leería como medianoche UTC y en Argentina daría el 30.
+ */
+export function formatDay(day) {
+  if (!day) return '—'
+  const [year, month, date] = String(day).slice(0, 10).split('-')
+  return year && month && date ? `${date}/${month}/${year}` : '—'
+}
+
 /** Variación porcentual de la API (puede ser null) → "+12,5 %" / "—". */
 export function formatPercent(value) {
   if (value === null || value === undefined) return '—'

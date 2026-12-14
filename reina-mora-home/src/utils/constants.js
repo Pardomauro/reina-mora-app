@@ -20,6 +20,11 @@ export const PRODUCT_SORT_OPTIONS = [
 // Carrito
 export const CART_MAX_QTY = 99
 
+// Descuentos (README backend 4.4): porcentaje entero por producto
+export const DISCOUNT_MIN = 1
+export const DISCOUNT_MAX = 90
+export const DISCOUNT_MAX_IDS = 500
+
 // ─── Pedidos ────────────────────────────────────────────────
 
 export const ORDER_STATUS = {

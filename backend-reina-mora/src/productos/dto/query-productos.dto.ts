@@ -58,6 +58,12 @@ export class AdminQueryProductosDto extends PaginationQueryDto {
   @IsBoolean()
   sinStock?: boolean;
 
+  /** true = solo productos con descuento cargado (vigente o vencido) */
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  conDescuento?: boolean;
+
   @IsOptional()
   @IsIn(ORDENES_PRODUCTO)
   orden: OrdenProducto = 'recientes';

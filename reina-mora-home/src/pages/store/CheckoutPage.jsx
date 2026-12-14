@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import CheckoutForm from '../../components/store/CheckoutForm'
 import EmptyState from '../../components/store/EmptyState'
+import Price from '../../components/store/Price'
 import ProductImage from '../../components/store/ProductImage'
 import Loader from '../../components/ui/Loader'
 import TextButton from '../../components/ui/TextButton'
@@ -97,7 +98,8 @@ export default function CheckoutPage() {
                   <div>
                     <p>{item.nombre}</p>
                     <p className="text-small text-muted">
-                      {item.cantidad} × {formatCurrency(item.precio)}
+                      {item.cantidad} ×{' '}
+                      <Price price={item.precio} listPrice={item.precioLista} discount={item.descuento} />
                     </p>
                     {!item.stockSuficiente && <p className="text-small">— Stock insuficiente</p>}
                   </div>

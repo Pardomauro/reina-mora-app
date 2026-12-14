@@ -68,6 +68,7 @@ Las variables `VITE_*` se incrustan en el build: cambiarlas requiere volver a co
 | `/admin/ventas/nueva` | Venta manual |
 | `/admin/productos` · `/admin/productos/nuevo` · `/admin/productos/:id` | Productos, imágenes e historial de precios |
 | `/admin/categorias` | Categorías |
+| `/admin/descuentos` | Descuentos: aplicar un % a productos elegidos o a todos, y quitar los cargados |
 | `/admin/perdidas` | Pérdidas |
 
 Todo `/admin/*` salvo el login pasa por `ProtectedRoute`.
@@ -85,7 +86,7 @@ src/
     layout/          StoreLayout, AdminLayout, Header, Footer, AnnouncementBar, Logo, ScrollToTop
     ui/              piezas genéricas: TextButton, TextLink, Input, Select, Textarea, Checkbox,
                      Modal, Pagination, Loader, ErrorMessage, ErrorBoundary, SkipLink
-    store/           tienda: ProductCard/Grid, CartDrawer, CartItem, CheckoutForm, ImageGallery…
+    store/           tienda: ProductCard/Grid, Price, CartDrawer, CartItem, CheckoutForm, ImageGallery…
     admin/           panel: DataTable, ConfirmDialog, formularios, OrderStatusActions, ProductPicker,
                      ImageManager, PeriodFilter, StatCard, ChartCard, charts/
   context/           CartContext + CartProvider, AuthContext + AuthProvider
@@ -93,7 +94,7 @@ src/
   pages/
     store/           HomePage, CatalogPage, ProductDetailPage, CheckoutPage, NotFoundPage
     admin/           LoginPage, DashboardPage, OrdersPage, OrderDetailPage, ManualSalePage,
-                     ProductsPage, ProductEditPage, CategoriesPage, LossesPage
+                     ProductsPage, ProductEditPage, CategoriesPage, DiscountsPage, LossesPage
   routes/            AppRouter, ProtectedRoute
   services/          un archivo por recurso de la API sobre apiClient.js
   styles/index.css   tokens de diseño (@theme) y clases base (.link, .label, .field)
@@ -117,6 +118,14 @@ public/              favicon.png, og-image.png, logo original
 - Por eso los formularios envían `dateInputToApi(fecha)` (`utils/format.js`): si la fecha es hoy, manda la hora actual; si es otro día, `YYYY-MM-DDT12:00:00-03:00`.
 - Los filtros `desde` / `hasta` sí van como `YYYY-MM-DD`, que es lo que espera la API.
 - Para mostrar fechas se usa `formatDate`, con zona `America/Argentina/Buenos_Aires`.
+- Los días sin hora que manda la API (`descuentoHasta: "2026-12-31"`) se muestran con `formatDay`, que no pasa por `new Date` (si no, también caerían el día anterior).
+
+### Descuentos
+- Son un % entero (1 a 90) por producto, con fecha de fin opcional e inclusiva. Se cargan en lote desde `/admin/descuentos` (`adminDiscountsService`).
+- **Tienda y carrito:** `precio` ya viene con el descuento aplicado. Si hay promo vigente llegan `precioLista` y `descuento`; el componente `Price` (`components/store/Price.jsx`) muestra el precio final, el de lista tachado y la etiqueta "−20 %".
+- **Panel:** `precio` es el de **lista** (el que se edita). La promo llega aparte: `descuento`, `descuentoHasta`, `descuentoVigente` y `precioFinal`. El margen del listado de productos y la venta manual usan `precioFinal`.
+- La vista previa del precio con descuento usa `applyDiscount` (`utils/product.js`), que redondea a centavos igual que el backend.
+- Los ítems de un pedido guardan `precioLista` y `descuento` del momento en que se encargó.
 
 ### Carrito
 - `CartProvider` crea el carrito recién al primer "agregar" y guarda el token en `localStorage` (`rm_cart_token`).

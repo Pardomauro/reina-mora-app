@@ -25,6 +25,7 @@ const OrdersPage = lazy(() => import('../pages/admin/OrdersPage'))
 const OrderDetailPage = lazy(() => import('../pages/admin/OrderDetailPage'))
 const ManualSalePage = lazy(() => import('../pages/admin/ManualSalePage'))
 const LossesPage = lazy(() => import('../pages/admin/LossesPage'))
+const DiscountsPage = lazy(() => import('../pages/admin/DiscountsPage'))
 
 /** La tienda usa el carrito; el panel no lo necesita. */
 function StoreShell() {
@@ -77,6 +78,7 @@ export default function AppRouter() {
             <Route path="productos/nuevo" element={<ProductEditPage key="nuevo" />} />
             <Route path="productos/:id" element={<ProductEditPage key="editar" />} />
             <Route path="categorias" element={<CategoriesPage />} />
+            <Route path="descuentos" element={<DiscountsPage />} />
             <Route path="perdidas" element={<LossesPage />} />
           </Route>
         </Route>

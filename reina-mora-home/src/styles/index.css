@@ -11,23 +11,23 @@
  * y un único color de acción: el gris oscuro.
  *
  * Proporción 60 / 30 / 10:
- *   60% fondo  → paper  #C9C5B1 (beige verdoso / greige)
+ *   60% fondo  → paper  #F3DBC3 (beige durazno / arena cálida)
  *   30% tarjeta → cream  #FFFFFF (blanco; el token conserva el nombre "cream"
  *                 porque es la superficie de tarjetas, paneles y campos)
  *   10% texto / acento → ink #323232 (gris oscuro)
  */
 @theme {
   /* Colores base */
-  --color-paper: #c9c5b1; /* lienzo de la página (60%) */
+  --color-paper: #f3dbc3; /* lienzo de la página (60%) */
   --color-cream: #ffffff; /* tarjetas, paneles, campos y texto sobre oscuro (30%) */
   --color-ink: #323232; /* texto, botones, acentos (10%) */
 
   /* Neutros cálidos derivados (misma familia) */
-  --color-bone: #eeead6; /* placeholders de imagen, skeletons, avisos */
-  --color-line: #a9a38a; /* líneas finas sobre el lienzo */
-  --color-line-soft: #ebe8dc; /* líneas finas sobre las tarjetas blancas */
-  --color-mist: #5a504a; /* hover de links */
-  --color-muted: #4f4842; /* texto secundario (≥ 4.5:1 sobre el lienzo y el blanco) */
+  --color-bone: #f5e8da; /* placeholders de imagen, skeletons, avisos */
+  --color-line: #d4b89b; /* líneas finas sobre el lienzo */
+  --color-line-soft: #f0e4d6; /* líneas finas sobre las tarjetas blancas */
+  --color-mist: #6f6660; /* hover de links */
+  --color-muted: #5e5650; /* texto secundario (≥ 4.5:1 sobre el lienzo y el blanco) */
   --color-ink-soft: #4a4a4a; /* hover de botones oscuros */
 
   /* Tipografía */

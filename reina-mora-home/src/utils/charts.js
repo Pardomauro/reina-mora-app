@@ -15,7 +15,7 @@ export const SERIES = {
 export const CHART_INK = {
   text: '#323232',
   muted: '#5e5650',
-  grid: '#ebe8dc',
+  grid: '#f0e4d6',
   surface: '#ffffff',
 }
 

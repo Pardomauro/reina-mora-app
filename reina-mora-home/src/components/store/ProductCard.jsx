@@ -21,22 +21,29 @@ export default function ProductCard({ product }) {
             soldOut && 'opacity-60 grayscale-[30%]',
           )}
         />
-        {soldOut && (
-          <span className="absolute top-s12 left-s12 rounded-full bg-ink px-s12 py-1 text-caption font-medium uppercase tracking-label text-cream">
-            Sin stock
-          </span>
+        {/* Etiquetas sobre la imagen: si no entran lado a lado (mobile), se apilan en vez de superponerse */}
+        {(soldOut || product.descuento) && (
+          <div className="absolute inset-x-s6 top-s6 flex flex-wrap items-start justify-between gap-1 md:inset-x-s12 md:top-s12">
+            {soldOut && (
+              <span className="rounded-full bg-ink px-s6 py-0.5 text-[10px] font-medium uppercase tracking-label whitespace-nowrap text-cream md:px-s12 md:py-1 md:text-caption">
+                Sin stock
+              </span>
+            )}
+            {product.descuento && (
+              <DiscountBadge percent={product.descuento} className="ml-auto px-s6! md:px-s12! md:py-1" />
+            )}
+          </div>
         )}
-        {product.descuento && <DiscountBadge percent={product.descuento} className="absolute top-s12 right-s12 py-1" />}
       </Link>
-      <div className="flex flex-1 flex-col gap-s6 px-s6 pt-s18 pb-s12">
+      <div className="flex min-w-0 flex-1 flex-col gap-s6 pt-s12 pb-s6 md:px-s6 md:pt-s18 md:pb-s12">
         <Link
           to={href}
-          className="font-serif text-body-lg leading-snug decoration-1 underline-offset-4 hover:underline md:text-heading-sm"
+          className="font-serif text-body-lg leading-snug break-words hyphens-auto decoration-1 underline-offset-4 hover:underline md:text-heading-sm"
         >
           {product.nombre}
         </Link>
         {hasColors(product) && (
-          <p className="flex items-center gap-s6 text-small text-muted">
+          <p className="flex flex-wrap items-center gap-x-s6 gap-y-1 text-small text-muted">
             {product.colores.slice(0, 6).map((color) => (
               <ColorSwatch key={color.id} hex={color.hex} className="size-3" />
             ))}

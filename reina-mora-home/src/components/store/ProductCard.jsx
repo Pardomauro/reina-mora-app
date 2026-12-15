@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { cn } from '../../utils/cn'
-import { getMainImage } from '../../utils/product'
+import { getMainImage, hasColors } from '../../utils/product'
+import ColorSwatch from './ColorSwatch'
 import Price, { DiscountBadge } from './Price'
 import ProductImage from './ProductImage'
 
@@ -34,6 +35,14 @@ export default function ProductCard({ product }) {
         >
           {product.nombre}
         </Link>
+        {hasColors(product) && (
+          <p className="flex items-center gap-s6 text-small text-muted">
+            {product.colores.slice(0, 6).map((color) => (
+              <ColorSwatch key={color.id} hex={color.hex} className="size-3" />
+            ))}
+            {product.colores.length} {product.colores.length === 1 ? 'color' : 'colores'}
+          </p>
+        )}
         <p className="mt-auto text-body">
           <Price
             price={product.precio}

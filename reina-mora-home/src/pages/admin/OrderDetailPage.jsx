@@ -113,14 +113,18 @@ function OrderItems({ order }) {
     {
       key: 'producto',
       header: 'Producto',
-      render: (item) =>
-        item.productoId ? (
-          <Link to={`/admin/productos/${item.productoId}`} className="hover:text-mist">
-            {item.nombreProducto}
-          </Link>
-        ) : (
-          item.nombreProducto
-        ),
+      render: (item) => (
+        <div>
+          {item.productoId ? (
+            <Link to={`/admin/productos/${item.productoId}`} className="hover:text-mist">
+              {item.nombreProducto}
+            </Link>
+          ) : (
+            item.nombreProducto
+          )}
+          {item.nombreColor && <p className="text-small text-muted">Color: {item.nombreColor}</p>}
+        </div>
+      ),
     },
     { key: 'cantidad', header: 'Cant.', align: 'right' },
     {

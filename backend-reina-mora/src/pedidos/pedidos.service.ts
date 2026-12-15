@@ -4,7 +4,12 @@ import { precioDeVenta } from '../common/utils/descuento.js';
 import { EstadoPedido, OrigenPedido } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CrearPedidoDto } from './dto/crear-pedido.dto.js';
-import { crearPedidoConItems, type ItemSnapshot } from './pedidos.helpers.js';
+import {
+  crearPedidoConItems,
+  elegirColor,
+  nombreConColor,
+  type ItemSnapshot,
+} from './pedidos.helpers.js';
 import { toPedidoPublico } from './pedidos.mapper.js';
 import { armarLinkWhatsApp, armarMensajePedido } from './whatsapp-mensaje.js';
 
@@ -30,26 +35,41 @@ export class PedidosService {
       const carrito = await tx.carrito.findUnique({
         where: { id: dto.cartToken },
         include: {
-          items: { orderBy: { id: 'asc' }, include: { producto: { include: { categoria: true } } } },
+          items: {
+            orderBy: { id: 'asc' },
+            include: {
+              producto: {
+                include: {
+                  categoria: true,
+                  colores: { where: { activo: true }, select: { id: true, nombre: true, stock: true } },
+                },
+              },
+            },
+          },
         },
       });
       if (!carrito) throw new NotFoundException('Carrito no encontrado');
       if (carrito.items.length === 0) throw new BadRequestException('El carrito está vacío');
 
       const ahora = new Date();
-      const items: ItemSnapshot[] = carrito.items.map(({ producto, cantidad }) => {
+      const items: ItemSnapshot[] = carrito.items.map(({ producto, cantidad, colorId }) => {
         if (!producto.activo || !producto.categoria.activa) {
           throw new BadRequestException(`"${producto.nombre}" ya no está disponible. Quitalo del carrito.`);
         }
-        if (cantidad > producto.stock) {
+        // Si el color dejó de estar disponible (o falta), elegirColor lo informa.
+        const color = elegirColor(producto.nombre, producto.colores, colorId);
+        const stock = color?.stock ?? producto.stock;
+        if (cantidad > stock) {
           throw new BadRequestException(
-            `Solo hay ${producto.stock} unidades disponibles de "${producto.nombre}"`,
+            `Solo hay ${stock} unidades disponibles de "${nombreConColor(producto.nombre, color?.nombre)}"`,
           );
         }
         const venta = precioDeVenta(producto, ahora);
         return {
           productoId: producto.id,
+          colorId: color?.id ?? null,
           nombreProducto: producto.nombre,
+          nombreColor: color?.nombre ?? null,
           precioUnitario: venta.precioFinal,
           precioLista: venta.precioLista,
           descuento: venta.descuento,

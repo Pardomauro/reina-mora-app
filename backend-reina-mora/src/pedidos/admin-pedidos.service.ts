@@ -16,6 +16,7 @@ import {
   crearPedidoConItems,
   descontarStock,
   devolverStock,
+  elegirColor,
   type ItemSnapshot,
 } from './pedidos.helpers.js';
 import { INCLUDE_PEDIDO, toPedidoDetalle, toPedidoResumen } from './pedidos.mapper.js';
@@ -138,7 +139,8 @@ export class AdminPedidosService {
   /** Venta cargada por el admin: queda CONFIRMADA y descuenta stock en el acto. */
   async crearVentaManual(dto: CrearVentaManualDto) {
     const ids = dto.items.map((i) => i.productoId);
-    if (new Set(ids).size !== ids.length) {
+    const renglones = dto.items.map((i) => `${i.productoId}:${i.colorId ?? ''}`);
+    if (new Set(renglones).size !== renglones.length) {
       throw new BadRequestException('Hay productos repetidos: unificá las cantidades en un solo item');
     }
 
@@ -148,13 +150,17 @@ export class AdminPedidosService {
     }
 
     const pedido = await this.prisma.$transaction(async (tx) => {
-      const productos = await tx.producto.findMany({ where: { id: { in: ids } } });
+      const productos = await tx.producto.findMany({
+        where: { id: { in: ids } },
+        include: { colores: { where: { activo: true }, select: { id: true, nombre: true } } },
+      });
       const porId = new Map(productos.map((p) => [p.id, p]));
 
       const ahora = new Date();
       const items: ItemSnapshot[] = dto.items.map((i) => {
         const producto = porId.get(i.productoId);
         if (!producto) throw new BadRequestException(`El producto ${i.productoId} no existe`);
+        const color = elegirColor(producto.nombre, producto.colores, i.colorId);
         // Un precio especial manda sobre la promo; si no, se cobra el precio con descuento vigente.
         const venta =
           i.precioUnitario !== undefined
@@ -162,7 +168,9 @@ export class AdminPedidosService {
             : precioDeVenta(producto, ahora);
         return {
           productoId: producto.id,
+          colorId: color?.id ?? null,
           nombreProducto: producto.nombre,
+          nombreColor: color?.nombre ?? null,
           precioUnitario: venta.precioFinal,
           precioLista: venta.precioLista,
           descuento: venta.descuento,

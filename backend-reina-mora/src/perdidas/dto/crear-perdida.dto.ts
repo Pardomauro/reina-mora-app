@@ -35,6 +35,13 @@ export class CrearPerdidaDto {
   @IsPositive()
   productoId?: number;
 
+  /** Si el producto se vende por color: obligatorio cuando la pérdida mueve stock. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  colorId?: number;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

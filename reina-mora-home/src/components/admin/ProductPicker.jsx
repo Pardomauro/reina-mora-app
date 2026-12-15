@@ -11,6 +11,7 @@ import Input from '../ui/Input'
 /**
  * Buscador de productos activos para elegir uno (venta manual, pérdidas).
  * `excludeIds`: ya elegidos. `requireStock`: deshabilita los que tienen stock 0.
+ * Los productos con colores traen `colores`: el color se elige después, en quien lo usa.
  */
 export default function ProductPicker({ onSelect, excludeIds = [], requireStock = false, label = 'Buscar producto', error }) {
   const [text, setText] = useState('')
@@ -65,7 +66,12 @@ export default function ProductPicker({ onSelect, excludeIds = [], requireStock 
                     <span className="w-8 shrink-0">
                       <ProductImage src={getMainImage(product)} alt="" />
                     </span>
-                    <span className="flex-1">{product.nombre}</span>
+                    <span className="flex-1">
+                      {product.nombre}
+                      {product.colores?.length > 0 && (
+                        <span className="ml-s6 text-small text-muted">· {product.colores.length} colores</span>
+                      )}
+                    </span>
                     <span className="text-small text-muted tabular-nums">
                       {product.descuentoVigente && <span className="mr-s6">−{product.descuento} %</span>}
                       {formatCurrency(product.precioFinal ?? product.precio)}

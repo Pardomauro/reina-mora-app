@@ -25,6 +25,13 @@ export class ItemVentaManualDto {
   @IsPositive()
   productoId: number;
 
+  /** Obligatorio si el producto se vende por color. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  colorId?: number;
+
   @Type(() => Number)
   @IsInt()
   @Min(1)

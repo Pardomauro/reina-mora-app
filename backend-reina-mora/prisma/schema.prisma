@@ -78,6 +78,7 @@ model Producto {
   descripcion String?  @db.Text
   precio      Decimal  @db.Decimal(10, 2)
   costo       Decimal? @db.Decimal(10, 2)
+  // Si el producto tiene colores activos, es la SUMA de su stock (se mantiene sola).
   stock       Int      @default(0)
   activo      Boolean  @default(true)
   destacado   Boolean  @default(false)
@@ -90,6 +91,7 @@ model Producto {
 
   categoria        Categoria         @relation(fields: [categoriaId], references: [id])
   imagenes         ImagenProducto[]
+  colores          ColorProducto[]
   historialPrecios HistorialPrecio[]
   itemsCarrito     ItemCarrito[]
   itemsPedido      ItemPedido[]
@@ -98,6 +100,26 @@ model Producto {
   @@index([categoriaId])
   @@index([activo, destacado])
   @@map("productos")
+}
+
+// Variante de color de un producto, con su propio stock. Mismo precio que el producto.
+model ColorProducto {
+  id         Int     @id @default(autoincrement())
+  productoId Int     @map("producto_id")
+  nombre     String  @db.VarChar(50) // "Rojo"
+  hex        String? @db.VarChar(7) // "#C0392B", para mostrar la muestra (opcional)
+  stock      Int     @default(0)
+  // false = quitado por el admin pero conservado porque figura en pedidos o pérdidas.
+  activo     Boolean @default(true)
+  orden      Int     @default(0)
+
+  producto     Producto      @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  itemsCarrito ItemCarrito[]
+  itemsPedido  ItemPedido[]
+  perdidas     Perdida[]
+
+  @@unique([productoId, nombre])
+  @@map("colores_producto")
 }
 
 model ImagenProducto {
@@ -145,12 +167,17 @@ model ItemCarrito {
   id         Int    @id @default(autoincrement())
   carritoId  String @map("carrito_id") @db.Char(36)
   productoId Int    @map("producto_id")
+  colorId    Int?   @map("color_id") // obligatorio si el producto tiene colores
   cantidad   Int
 
-  carrito  Carrito  @relation(fields: [carritoId], references: [id], onDelete: Cascade)
-  producto Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  carrito  Carrito        @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+  producto Producto       @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  color    ColorProducto? @relation(fields: [colorId], references: [id], onDelete: Cascade)
 
-  @@unique([carritoId, productoId])
+  // Sin unique: MySQL permite varios NULL en un índice único, así que la unicidad
+  // (carrito + producto + color) la garantiza el service.
+  @@index([carritoId, productoId])
+  @@index([colorId])
   @@map("items_carrito")
 }
 
@@ -183,7 +210,9 @@ model ItemPedido {
   id             Int      @id @default(autoincrement())
   pedidoId       Int      @map("pedido_id")
   productoId     Int      @map("producto_id")
+  colorId        Int?     @map("color_id")
   nombreProducto String   @map("nombre_producto") @db.VarChar(150) // snapshot
+  nombreColor    String?  @map("nombre_color") @db.VarChar(50) // snapshot
   precioUnitario Decimal  @map("precio_unitario") @db.Decimal(10, 2) // snapshot: precio cobrado
   precioLista    Decimal? @map("precio_lista") @db.Decimal(10, 2) // snapshot: solo si tuvo descuento
   descuento      Int? // snapshot: % aplicado (null = sin descuento)
@@ -191,11 +220,13 @@ model ItemPedido {
   cantidad       Int
   subtotal       Decimal  @db.Decimal(10, 2)
 
-  pedido   Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  producto Producto @relation(fields: [productoId], references: [id])
+  pedido   Pedido         @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  producto Producto       @relation(fields: [productoId], references: [id])
+  color    ColorProducto? @relation(fields: [colorId], references: [id], onDelete: SetNull)
 
   @@index([pedidoId])
   @@index([productoId])
+  @@index([colorId])
   @@map("items_pedido")
 }
 
@@ -205,6 +236,7 @@ model Perdida {
   id          Int         @id @default(autoincrement())
   tipo        TipoPerdida
   productoId  Int?        @map("producto_id")
+  colorId     Int?        @map("color_id") // color afectado, si el producto tiene colores
   cantidad    Int? // unidades afectadas del producto
   // Movimiento de stock que generó: -N (rotura/robo), +N (devolución repuesta), 0 (no tocó stock).
   // Se usa para revertirlo con exactitud si se borra la pérdida.
@@ -215,10 +247,12 @@ model Perdida {
   adminId     Int         @map("admin_id")
   createdAt   DateTime    @default(now()) @map("created_at")
 
-  producto Producto? @relation(fields: [productoId], references: [id])
-  admin    Admin     @relation(fields: [adminId], references: [id])
+  producto Producto?      @relation(fields: [productoId], references: [id])
+  color    ColorProducto? @relation(fields: [colorId], references: [id], onDelete: SetNull)
+  admin    Admin          @relation(fields: [adminId], references: [id])
 
   @@index([fecha])
   @@index([productoId])
+  @@index([colorId])
   @@map("perdidas")
 }

@@ -38,7 +38,9 @@ export function toPedidoDetalle(p: PedidoConItems) {
     items: p.items.map((i) => ({
       id: i.id,
       productoId: i.productoId,
+      colorId: i.colorId,
       nombreProducto: i.nombreProducto,
+      nombreColor: i.nombreColor,
       precioUnitario: toNumber(i.precioUnitario),
       precioLista: toNumber(i.precioLista),
       descuento: i.descuento,
@@ -58,6 +60,7 @@ export function toPedidoPublico(p: PedidoConItems) {
     total: toNumber(p.total),
     items: p.items.map((i) => ({
       nombreProducto: i.nombreProducto,
+      nombreColor: i.nombreColor,
       precioUnitario: toNumber(i.precioUnitario),
       precioLista: toNumber(i.precioLista),
       descuento: i.descuento,

@@ -26,6 +26,7 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
   const [values, setValues] = useState({
     tipo: '',
     product: null,
+    colorId: null,
     cantidad: '1',
     monto: '',
     descripcion: '',
@@ -36,6 +37,15 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
   const rules = LOSS_TYPES[values.tipo]
 
   const set = (key, value) => setValues((prev) => ({ ...prev, [key]: value }))
+  const setProduct = (product) => setValues((prev) => ({ ...prev, product, colorId: null }))
+
+  // Producto que se vende por color: el color es obligatorio si la pérdida mueve stock.
+  const colors = values.product?.colores ?? []
+  const byColor = colors.length > 0
+  const removesStock = values.tipo === 'ROTURA' || values.tipo === 'ROBO'
+  const movesStock = removesStock || (values.tipo === 'DEVOLUCION' && values.reponerStock)
+  const color = colors.find((option) => option.id === values.colorId) ?? null
+  const currentStock = byColor ? color?.stock : values.product?.stock
 
   const handleTypeChange = (event) => {
     const tipo = event.target.value
@@ -43,6 +53,7 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
       ...prev,
       tipo,
       product: LOSS_TYPES[tipo]?.product === 'none' ? null : prev.product,
+      colorId: LOSS_TYPES[tipo]?.product === 'none' ? null : prev.colorId,
       reponerStock: false,
     }))
     setErrors({})
@@ -50,7 +61,10 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    const validation = validateLoss({ ...values, productoId: values.product?.id }, rules ?? {})
+    const validation = validateLoss(
+      { ...values, productoId: values.product?.id, colorRequired: byColor && movesStock },
+      rules ?? {},
+    )
     setErrors(validation)
     if (hasErrors(validation)) return
 
@@ -58,6 +72,7 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
     if (rules.product !== 'none' && values.product) {
       payload.productoId = values.product.id
       payload.cantidad = Number(values.cantidad)
+      if (byColor && values.colorId) payload.colorId = values.colorId
     }
     if (values.monto.trim()) payload.monto = parseMoney(values.monto)
     if (values.descripcion.trim()) payload.descripcion = values.descripcion.trim()
@@ -72,9 +87,12 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
   const unitValue = values.product ? (values.product.costo ?? values.product.precio) : null
   const estimate = rules?.monto === 'optional' && values.product && !values.monto.trim() && qty > 0 ? qty * unitValue : null
   let stockEffect = null
-  if (values.product && qty > 0) {
-    if (values.tipo === 'ROTURA' || values.tipo === 'ROBO') stockEffect = `Se descuentan ${qty} del stock (hoy: ${values.product.stock}).`
-    if (values.tipo === 'DEVOLUCION' && values.reponerStock) stockEffect = `Vuelven ${qty} al stock (hoy: ${values.product.stock}).`
+  if (values.product && qty > 0 && (!byColor || color)) {
+    const target = color ? `del color ${color.nombre}` : 'del stock'
+    if (removesStock) stockEffect = `Se descuentan ${qty} ${target} (hoy: ${currentStock}).`
+    if (values.tipo === 'DEVOLUCION' && values.reponerStock) {
+      stockEffect = `Vuelven ${qty} al stock${color ? ` del color ${color.nombre}` : ''} (hoy: ${currentStock}).`
+    }
   }
 
   return (
@@ -98,7 +116,7 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
               </span>
               <div className="flex items-baseline justify-between gap-s12 border-b border-ink py-1.5">
                 <span>{values.product.nombre}</span>
-                <button type="button" className="link text-small text-muted" onClick={() => set('product', null)}>
+                <button type="button" className="link text-small text-muted" onClick={() => setProduct(null)}>
                   Cambiar
                 </button>
               </div>
@@ -106,20 +124,39 @@ export default function LossForm({ onSubmit, onCancel, submitting = false, error
           ) : (
             <ProductPicker
               label={rules.product === 'optional' ? 'Producto (opcional)' : 'Producto'}
-              onSelect={(product) => set('product', product)}
+              onSelect={setProduct}
               error={errors.productoId}
             />
           )}
 
           {values.product && (
-            <Input
-              label="Cantidad"
-              inputMode="numeric"
-              value={values.cantidad}
-              onChange={(event) => set('cantidad', event.target.value)}
-              error={errors.cantidad}
-              className="max-w-40"
-            />
+            <div className="flex flex-wrap gap-s24">
+              {byColor && (
+                <Select
+                  label={movesStock ? 'Color' : 'Color (opcional)'}
+                  required={movesStock}
+                  placeholder="Elegí el color"
+                  options={colors.map((option) => ({
+                    value: String(option.id),
+                    label: `${option.nombre} (stock ${option.stock})`,
+                    // No se puede romper o perder lo que no hay
+                    disabled: removesStock && option.stock <= 0,
+                  }))}
+                  value={values.colorId ? String(values.colorId) : ''}
+                  onChange={(event) => set('colorId', event.target.value ? Number(event.target.value) : null)}
+                  error={errors.colorId}
+                  className="min-w-56"
+                />
+              )}
+              <Input
+                label="Cantidad"
+                inputMode="numeric"
+                value={values.cantidad}
+                onChange={(event) => set('cantidad', event.target.value)}
+                error={errors.cantidad}
+                className="max-w-40"
+              />
+            </div>
           )}
 
           {rules.restock && values.product && (

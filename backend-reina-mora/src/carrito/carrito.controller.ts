@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator.js';
@@ -46,20 +47,23 @@ export class CarritoController {
     return this.carritoService.agregarItem(token, dto);
   }
 
+  /** `?colorId=` identifica el renglón cuando el producto se vende por color. */
   @Patch(':token/items/:productoId')
   actualizarItem(
     @Param('token', ParseUUIDPipe) token: string,
     @Param('productoId', ParseIntPipe) productoId: number,
+    @Query('colorId', new ParseIntPipe({ optional: true })) colorId: number | undefined,
     @Body() dto: ActualizarItemDto,
   ) {
-    return this.carritoService.actualizarItem(token, productoId, dto);
+    return this.carritoService.actualizarItem(token, productoId, colorId, dto);
   }
 
   @Delete(':token/items/:productoId')
   quitarItem(
     @Param('token', ParseUUIDPipe) token: string,
     @Param('productoId', ParseIntPipe) productoId: number,
+    @Query('colorId', new ParseIntPipe({ optional: true })) colorId: number | undefined,
   ) {
-    return this.carritoService.quitarItem(token, productoId);
+    return this.carritoService.quitarItem(token, productoId, colorId);
   }
 }

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { formatCurrency } from '../../utils/format'
 import { hasErrors, parseMoney, pickChanged } from '../../utils/forms'
-import { validateProduct } from '../../utils/validation'
+import { validateColors, validateProduct } from '../../utils/validation'
 import Checkbox from '../ui/Checkbox'
+import { newColorRow, toColorRows } from '../../utils/product'
+import ColorsEditor from './ColorsEditor'
 import ErrorMessage from '../ui/ErrorMessage'
 import Input from '../ui/Input'
 import Select from '../ui/Select'
@@ -10,6 +12,25 @@ import Textarea from '../ui/Textarea'
 import TextButton from '../ui/TextButton'
 
 const toText = (value) => (value === null || value === undefined ? '' : String(value))
+
+/** Fila del editor → color para la API (README backend 7.2). */
+const toColorPayload = (row) => ({
+  ...(row.id && { id: row.id }),
+  nombre: row.nombre.trim(),
+  ...(row.hex && { hex: row.hex.toUpperCase() }),
+  stock: Number(row.stock),
+})
+
+/** ¿La lista editada es igual a la guardada? (mismo orden, nombres, muestras y stock) */
+const sameColors = (saved, edited) =>
+  saved.length === edited.length &&
+  saved.every(
+    (color, i) =>
+      color.id === edited[i].id &&
+      color.nombre === edited[i].nombre &&
+      (color.hex ?? undefined) === edited[i].hex &&
+      color.stock === edited[i].stock,
+  )
 
 /**
  * Crear o editar un producto.
@@ -28,6 +49,16 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
     destacado: product?.destacado ?? false,
   })
   const [errors, setErrors] = useState({})
+  const [byColor, setByColor] = useState((product?.colores?.length ?? 0) > 0)
+  const [colors, setColors] = useState(() => toColorRows(product?.colores))
+  const [colorErrors, setColorErrors] = useState({})
+  const colorStockTotal = colors.reduce((acc, color) => acc + (Number(color.stock) || 0), 0)
+
+  const toggleByColor = (event) => {
+    const { checked } = event.target
+    setByColor(checked)
+    if (checked && colors.length === 0) setColors([newColorRow()])
+  }
 
   const categoryOptions = categories
     .filter((category) => category.activa || String(category.id) === values.categoriaId)
@@ -43,9 +74,12 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    const validation = validateProduct(values)
+    // Con colores el stock es la suma: no se valida ni se envía el campo general.
+    const validation = validateProduct(byColor ? { ...values, stock: '' } : values)
+    const colorValidation = byColor ? validateColors(colors) : {}
     setErrors(validation)
-    if (hasErrors(validation)) return
+    setColorErrors(colorValidation)
+    if (hasErrors(validation) || hasErrors(colorValidation)) return
 
     const payload = {
       categoriaId: Number(values.categoriaId),
@@ -53,15 +87,20 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
       descripcion: values.descripcion.trim() || null,
       precio: parseMoney(values.precio),
       costo: values.costo.trim() ? parseMoney(values.costo) : null,
-      stock: values.stock.trim() ? Number(values.stock) : 0,
       destacado: values.destacado,
+      ...(!byColor && { stock: values.stock.trim() ? Number(values.stock) : 0 }),
     }
+    const colores = byColor ? colors.map(toColorPayload) : []
 
     if (isEdit) {
-      onSubmit(pickChanged({ ...product, categoriaId: product.categoriaId ?? product.categoria?.id }, payload))
+      const changes = pickChanged({ ...product, categoriaId: product.categoriaId ?? product.categoria?.id }, payload)
+      // La lista de colores se envía completa, solo si cambió.
+      if (!sameColors(product.colores ?? [], colores)) changes.colores = colores
+      onSubmit(changes)
     } else {
       if (payload.descripcion === null) delete payload.descripcion
       if (payload.costo === null) delete payload.costo
+      if (colores.length > 0) payload.colores = colores
       onSubmit(payload)
     }
   }
@@ -135,11 +174,30 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
           label="Stock"
           name="stock"
           inputMode="numeric"
-          value={values.stock}
+          value={byColor ? String(colorStockTotal) : values.stock}
           onChange={handleChange}
+          readOnly={byColor}
+          inputClassName={byColor ? 'bg-bone text-muted' : undefined}
           error={errors.stock}
+          hint={byColor ? 'Suma de los colores.' : undefined}
         />
       </div>
+
+      <fieldset className="flex flex-col gap-s18 border-t border-line pt-s24">
+        <legend className="sr-only">Colores</legend>
+        <Checkbox
+          name="porColor"
+          label="Se vende por color (cada color con su propio stock, mismo precio)"
+          checked={byColor}
+          onChange={toggleByColor}
+        />
+        {byColor && <ColorsEditor colors={colors} onChange={setColors} errors={colorErrors} />}
+        {!byColor && (product?.colores?.length ?? 0) > 0 && (
+          <p className="text-small text-muted">
+            Al guardar, el producto deja de venderse por color y su stock pasa a ser el del campo Stock.
+          </p>
+        )}
+      </fieldset>
 
       <Checkbox
         name="destacado"

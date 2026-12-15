@@ -4,12 +4,14 @@ import PageHeader from '../../components/admin/PageHeader'
 import ProductPicker from '../../components/admin/ProductPicker'
 import ErrorMessage from '../../components/ui/ErrorMessage'
 import Input from '../../components/ui/Input'
+import Select from '../../components/ui/Select'
 import Textarea from '../../components/ui/Textarea'
 import TextButton from '../../components/ui/TextButton'
 import TextLink from '../../components/ui/TextLink'
 import { adminOrdersService } from '../../services/adminOrdersService'
 import { dateInputToApi, formatCurrency, toISODate } from '../../utils/format'
 import { hasErrors, parseMoney } from '../../utils/forms'
+import { withColor } from '../../utils/product'
 import { validateOrderCustomer, validateSaleItems } from '../../utils/validation'
 
 const INITIAL_CUSTOMER = { clienteNombre: '', clienteTelefono: '', clienteDireccion: '', clienteEmail: '' }
@@ -19,6 +21,14 @@ function unitPrice(item) {
   const special = parseMoney(item.precioUnitario)
   return Number.isNaN(special) ? item.precio : special
 }
+
+/** Stock disponible del renglón: el del color elegido, o el del producto si no se vende por color. */
+function itemStock(item) {
+  if (item.colores.length === 0) return item.stock
+  return item.colores.find((color) => color.id === item.colorId)?.stock ?? 0
+}
+
+let rowSequence = 0
 
 /** Venta hecha fuera de la web: nace CONFIRMADA y descuenta stock (README 4.3). */
 export default function ManualSalePage() {
@@ -34,11 +44,15 @@ export default function ManualSalePage() {
 
   const handleCustomer = (event) => setCustomer((prev) => ({ ...prev, [event.target.name]: event.target.value }))
 
+  // Un producto con colores se puede agregar varias veces (un renglón por color).
   const addItem = (product) =>
     setItems((prev) => [
       ...prev,
       {
+        key: `fila-${++rowSequence}`,
         productoId: product.id,
+        colores: product.colores ?? [],
+        colorId: null,
         nombre: product.nombre,
         // El backend cobra el precio con el descuento vigente si no hay precio especial
         precio: product.precioFinal ?? product.precio,
@@ -50,17 +64,17 @@ export default function ManualSalePage() {
       },
     ])
 
-  const updateItem = (productoId, key, value) =>
-    setItems((prev) => prev.map((item) => (item.productoId === productoId ? { ...item, [key]: value } : item)))
+  const updateItem = (rowKey, field, value) =>
+    setItems((prev) => prev.map((item) => (item.key === rowKey ? { ...item, [field]: value } : item)))
 
-  const removeItem = (productoId) => setItems((prev) => prev.filter((item) => item.productoId !== productoId))
+  const removeItem = (rowKey) => setItems((prev) => prev.filter((item) => item.key !== rowKey))
 
   const total = items.reduce((sum, item) => sum + unitPrice(item) * (Number(item.cantidad) || 0), 0)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     const customerErrors = validateOrderCustomer(customer)
-    const saleErrors = validateSaleItems(items)
+    const saleErrors = validateSaleItems(items.map((item) => ({ ...item, stock: itemStock(item) })))
     if (fecha > toISODate()) customerErrors.fecha = 'La fecha no puede ser futura.'
     setErrors(customerErrors)
     setItemErrors(saleErrors)
@@ -70,6 +84,7 @@ export default function ManualSalePage() {
       clienteNombre: customer.clienteNombre.trim(),
       items: items.map((item) => ({
         productoId: item.productoId,
+        ...(item.colorId && { colorId: item.colorId }),
         cantidad: Number(item.cantidad),
         ...(item.precioUnitario.trim() && { precioUnitario: parseMoney(item.precioUnitario) }),
       })),
@@ -108,53 +123,72 @@ export default function ManualSalePage() {
           <h2 className="text-heading-sm">Productos</h2>
           <ProductPicker
             onSelect={addItem}
-            excludeIds={items.map((item) => item.productoId)}
+            excludeIds={items.filter((item) => item.colores.length === 0).map((item) => item.productoId)}
             requireStock
             error={itemErrors._items}
           />
 
           {items.length > 0 && (
             <ul className="flex flex-col divide-y divide-bone border-y border-ink">
-              {items.map((item) => (
-                <li key={item.productoId} className="grid grid-cols-2 items-end gap-s12 py-s12 md:grid-cols-[minmax(0,1fr)_90px_140px_110px_auto]">
-                  <div className="col-span-2 md:col-span-1">
-                    <p>{item.nombre}</p>
-                    <p className="text-small text-muted">
-                      {formatCurrency(item.precio)}
-                      {item.descuento && (
-                        <>
-                          {' '}
-                          (<s>{formatCurrency(item.precioLista)}</s> −{item.descuento} %)
-                        </>
-                      )}{' '}
-                      · stock {item.stock}
-                    </p>
-                  </div>
-                  <Input
-                    aria-label={`Cantidad de ${item.nombre}`}
-                    label="Cant."
-                    inputMode="numeric"
-                    value={item.cantidad}
-                    onChange={(event) => updateItem(item.productoId, 'cantidad', event.target.value)}
-                  />
-                  <Input
-                    label="Precio especial"
-                    inputMode="decimal"
-                    placeholder={String(item.precio).replace('.', ',')}
-                    value={item.precioUnitario}
-                    onChange={(event) => updateItem(item.productoId, 'precioUnitario', event.target.value)}
-                  />
-                  <p className="pb-1.5 text-right tabular-nums">{formatCurrency(unitPrice(item) * (Number(item.cantidad) || 0))}</p>
-                  <button type="button" className="link pb-1.5 text-small text-muted" onClick={() => removeItem(item.productoId)}>
-                    Quitar
-                  </button>
-                  {itemErrors[item.productoId] && (
-                    <p role="alert" className="col-span-2 text-small md:col-span-5">
-                      — {itemErrors[item.productoId]}
-                    </p>
-                  )}
-                </li>
-              ))}
+              {items.map((item) => {
+                const byColor = item.colores.length > 0
+                const color = item.colores.find((option) => option.id === item.colorId)
+                return (
+                  <li key={item.key} className="grid grid-cols-2 items-end gap-s12 py-s12 md:grid-cols-[minmax(0,1fr)_90px_140px_110px_auto]">
+                    <div className="col-span-2 flex flex-col gap-s6 md:col-span-1">
+                      <div>
+                        <p>{withColor(item.nombre, color?.nombre)}</p>
+                        <p className="text-small text-muted">
+                          {formatCurrency(item.precio)}
+                          {item.descuento && (
+                            <>
+                              {' '}
+                              (<s>{formatCurrency(item.precioLista)}</s> −{item.descuento} %)
+                            </>
+                          )}
+                          {(!byColor || color) && ` · stock ${itemStock(item)}`}
+                        </p>
+                      </div>
+                      {byColor && (
+                        <Select
+                          label="Color"
+                          placeholder="Elegí el color"
+                          options={item.colores.map((option) => ({
+                            value: String(option.id),
+                            label: option.stock > 0 ? `${option.nombre} (stock ${option.stock})` : `${option.nombre} (sin stock)`,
+                            disabled: option.stock <= 0,
+                          }))}
+                          value={item.colorId ? String(item.colorId) : ''}
+                          onChange={(event) => updateItem(item.key, 'colorId', event.target.value ? Number(event.target.value) : null)}
+                        />
+                      )}
+                    </div>
+                    <Input
+                      aria-label={`Cantidad de ${item.nombre}`}
+                      label="Cant."
+                      inputMode="numeric"
+                      value={item.cantidad}
+                      onChange={(event) => updateItem(item.key, 'cantidad', event.target.value)}
+                    />
+                    <Input
+                      label="Precio especial"
+                      inputMode="decimal"
+                      placeholder={String(item.precio).replace('.', ',')}
+                      value={item.precioUnitario}
+                      onChange={(event) => updateItem(item.key, 'precioUnitario', event.target.value)}
+                    />
+                    <p className="pb-1.5 text-right tabular-nums">{formatCurrency(unitPrice(item) * (Number(item.cantidad) || 0))}</p>
+                    <button type="button" className="link pb-1.5 text-small text-muted" onClick={() => removeItem(item.key)}>
+                      Quitar
+                    </button>
+                    {itemErrors[item.key] && (
+                      <p role="alert" className="col-span-2 text-small md:col-span-5">
+                        — {itemErrors[item.key]}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
 

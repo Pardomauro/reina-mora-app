@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../../hooks/useCart'
 import { CART_MAX_QTY } from '../../utils/constants'
 import { formatCurrency } from '../../utils/format'
+import { withColor } from '../../utils/product'
+import ColorSwatch from './ColorSwatch'
 import Price from './Price'
 import ProductImage from './ProductImage'
 import QuantitySelector from './QuantitySelector'
@@ -40,6 +42,12 @@ export default function CartItem({ item, onNavigate }) {
           </Link>
           <span className="shrink-0 font-medium tabular-nums">{formatCurrency(item.subtotal)}</span>
         </div>
+        {item.color && (
+          <p className="flex items-center gap-s6 text-small">
+            <ColorSwatch hex={item.color.hex} />
+            Color: {item.color.nombre}
+          </p>
+        )}
         <p className="text-small text-muted">
           <Price price={item.precio} listPrice={item.precioLista} discount={item.descuento} suffix=" c/u" />
         </p>
@@ -58,13 +66,14 @@ export default function CartItem({ item, onNavigate }) {
             value={item.cantidad}
             max={max}
             disabled={pending}
-            onChange={(cantidad) => run(() => updateItem(item.productoId, cantidad))}
+            onChange={(cantidad) => run(() => updateItem(item, cantidad))}
           />
           <button
             type="button"
             className="link text-small disabled:opacity-40"
             disabled={pending}
-            onClick={() => run(() => removeItem(item.productoId))}
+            onClick={() => run(() => removeItem(item))}
+            aria-label={`Quitar ${withColor(item.nombre, item.color?.nombre)}`}
           >
             Quitar
           </button>

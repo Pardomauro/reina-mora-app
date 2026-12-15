@@ -3,7 +3,7 @@ import Field from './Field'
 
 /**
  * Select nativo con estilo de línea inferior.
- * `options`: [{ value, label }]. `placeholder` agrega una opción vacía.
+ * `options`: [{ value, label, disabled? }]. `placeholder` agrega una opción vacía.
  */
 export default function Select({ label, error, hint, id, required, options = [], placeholder, className, ...props }) {
   const autoId = useId()
@@ -22,7 +22,7 @@ export default function Select({ label, error, hint, id, required, options = [],
         >
           {placeholder !== undefined && <option value="">{placeholder}</option>}
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
             </option>
           ))}

@@ -25,8 +25,9 @@ describe('mensaje de WhatsApp', () => {
       clienteEmail: 'juana@test.com',
       total: D(47001.5),
       items: [
-        { nombreProducto: 'Almohadón', cantidad: 3, subtotal: D(45001.5), descuento: null },
-        { nombreProducto: 'Vela', cantidad: 1, subtotal: D(2000), descuento: 20 },
+        { nombreProducto: 'Almohadón', nombreColor: null, cantidad: 3, subtotal: D(45001.5), descuento: null },
+        { nombreProducto: 'Vela', nombreColor: null, cantidad: 1, subtotal: D(2000), descuento: 20 },
+        { nombreProducto: 'Repasador', nombreColor: 'Rojo', cantidad: 2, subtotal: D(0), descuento: null },
       ],
     } as unknown as PedidoConItems;
 
@@ -35,6 +36,7 @@ describe('mensaje de WhatsApp', () => {
     expect(msg).toContain('*Dirección:* -');
     expect(msg).toContain('• 3 x Almohadón — $45.001,50\n');
     expect(msg).toContain('• 1 x Vela — $2.000 (20 % off)');
+    expect(msg).toContain('• 2 x Repasador (Rojo) — $0');
     expect(msg).toContain('*Total:* $47.001,50');
   });
 

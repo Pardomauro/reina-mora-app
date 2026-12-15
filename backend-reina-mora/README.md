@@ -144,11 +144,12 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 *Productos:*
 • 3 x Almohadón — $45.001,50
 • 1 x Vela — $2.000 (20 % off)
+• 2 x Repasador (Rojo) — $40.000
 
-*Total:* $47.001,50
+*Total:* $87.001,50
 ```
 
-(El "(20 % off)" aparece solo en los productos que se encargaron con descuento.)
+(El "(20 % off)" aparece solo en los productos que se encargaron con descuento, y el color entre paréntesis solo en los que se venden [por color](#45-colores-stock-por-color).)
 
 5. El pago se coordina por WhatsApp. El stock **no** se descuenta al encargar.
 
@@ -184,7 +185,22 @@ PENDIENTE ──► CONFIRMADO ──► ENTREGADO
 - Las estadísticas usan el precio cobrado, así que ventas y ganancias ya reflejan el descuento.
 - **Limitación:** el orden `precio_asc` / `precio_desc` del catálogo usa el precio de lista.
 
-### 4.5 Pérdidas
+### 4.5 Colores (stock por color)
+
+- Un producto puede venderse **por color** (ej. repasadores: Rojo 10, Azul 5). Todos los colores tienen **el mismo precio** que el producto; solo cambia el stock.
+- Los colores son **opcionales**. Un producto sin colores (`colores: []`) funciona igual que siempre.
+- En un producto con colores, `stock` es la **suma** de los colores y se mantiene sola: el `stock` que se envíe al crear o editar se ignora.
+- **El color es obligatorio** al agregar al carrito, en la venta manual y en las pérdidas que mueven stock. Si el producto no tiene colores, mandar `colorId` da 400.
+- El mismo producto en dos colores ocupa **dos renglones** del carrito; para editarlos o quitarlos se agrega `?colorId=` a la ruta.
+- El pedido guarda el color elegido (`colorId` y `nombreColor`, una copia del nombre). El mensaje de WhatsApp lo muestra: `• 2 x Repasador (Rojo) — $40.000`.
+- Stock: confirmar una venta descuenta **del color y del total**; cancelarla lo devuelve al mismo color.
+- **Quitar un color:** si nunca se usó, se borra. Si ya figura en pedidos o pérdidas, se **desactiva** (deja de mostrarse y su stock pasa a 0) para conservar el historial. Volver a agregar un color con el mismo nombre lo reactiva.
+- **Casos borde:**
+  - Cancelar una venta de un color ya quitado devuelve las unidades a ese color, pero no al total, porque ese color ya no se vende.
+  - Un pedido encargado **antes** de que el producto tuviera colores no indica color. Confirmarlo da 409: hay que cancelarlo y cargar la venta manual eligiendo el color. Si ya estaba confirmado y se cancela, su stock no se puede asignar a ningún color y se ajusta a mano en el producto.
+  - Si un producto pasa a venderse por color, los carritos que lo tenían sin color lo pierden con un aviso ("ahora se vende por color: elegí uno").
+
+### 4.6 Pérdidas
 
 | Tipo | Producto | Monto | Stock |
 |---|---|---|---|
@@ -194,8 +210,9 @@ PENDIENTE ──► CONFIRMADO ──► ENTREGADO
 
 - **Editar una pérdida:** solo se pueden cambiar `monto`, `descripcion` y `fecha`. Para corregir el tipo, el producto o la cantidad, hay que borrarla y cargarla de nuevo.
 - **Borrar una pérdida:** revierte su efecto en el stock.
+- **Producto con colores:** si la pérdida mueve stock (rotura, robo o devolución con `reponerStock`), `colorId` es obligatorio y el stock se mueve en ese color. En una devolución sin reponer, el color es opcional (solo informativo).
 
-### 4.6 Imágenes
+### 4.7 Imágenes
 
 - El admin sube el archivo a la API y la API lo sube a Cloudinary y guarda la URL. El frontend **no** habla directo con Cloudinary.
 - Formatos: JPG, PNG o WEBP, de hasta 5 MB cada uno. Se valida el contenido real del archivo, no la extensión.
@@ -257,9 +274,27 @@ Producto (vista pública, **sin costo**):
   "stock": 4,
   "destacado": true,
   "categoria": { "id": 1, "nombre": "Almohadones", "slug": "almohadones" },
-  "imagenes": [ { "id": 10, "url": "https://res.cloudinary.com/...", "orden": 0 } ]
+  "imagenes": [ { "id": 10, "url": "https://res.cloudinary.com/...", "orden": 0 } ],
+  "colores": []
 }
 ```
+
+Producto que se vende [por color](#45-colores-stock-por-color) (`stock` es la suma):
+
+```json
+{
+  "id": 5,
+  "nombre": "Repasadores",
+  "stock": 15,
+  "colores": [
+    { "id": 1, "nombre": "Rojo", "hex": "#C0392B", "stock": 10 },
+    { "id": 2, "nombre": "Azul", "hex": null, "stock": 5 },
+    { "id": 3, "nombre": "Verde", "hex": "#27AE60", "stock": 0 }
+  ]
+}
+```
+
+> Si `colores` no está vacío, el visitante **tiene que elegir un color** antes de agregar al carrito. Los colores con `stock: 0` se muestran como "sin stock" y no se pueden elegir. `hex` es opcional (sirve para dibujar la muestra).
 
 > `precio` es **lo que paga el cliente**. Si hay un [descuento](#44-descuentos) vigente, ya viene aplicado y se completan `precioLista` (para mostrar tachado), `descuento` (%) y `descuentoHasta` (`"YYYY-MM-DD"`, último día, o `null` si no vence). Sin promo vigente, los tres llegan en `null`.
 
@@ -271,9 +306,9 @@ Producto (vista pública, **sin costo**):
 |---|---|---|---|
 | POST | `/api/carrito` | — | crea un carrito vacío (201) |
 | GET | `/api/carrito/:token` | — | ver el carrito |
-| POST | `/api/carrito/:token/items` | `{ "productoId": 3, "cantidad": 2 }` | agrega; si ya estaba, **suma** la cantidad |
-| PATCH | `/api/carrito/:token/items/:productoId` | `{ "cantidad": 5 }` | fija la cantidad |
-| DELETE | `/api/carrito/:token/items/:productoId` | — | quita un producto |
+| POST | `/api/carrito/:token/items` | `{ "productoId": 3, "cantidad": 2 }` (+ `"colorId": 1` si se vende por color) | agrega; si ya estaba (mismo color), **suma** la cantidad |
+| PATCH | `/api/carrito/:token/items/:productoId[?colorId=1]` | `{ "cantidad": 5 }` | fija la cantidad |
+| DELETE | `/api/carrito/:token/items/:productoId[?colorId=1]` | — | quita un producto |
 | DELETE | `/api/carrito/:token` | — | vacía el carrito |
 
 Todas responden el carrito completo:
@@ -284,6 +319,8 @@ Todas responden el carrito completo:
   "items": [
     {
       "productoId": 3,
+      "colorId": null,
+      "color": null,
       "nombre": "Almohadón de lino",
       "slug": "almohadon-de-lino",
       "imagen": "https://res.cloudinary.com/...",
@@ -307,6 +344,7 @@ Todas responden el carrito completo:
 - El carrito admite hasta 50 productos distintos.
 - Si el stock bajó después de agregar un producto, `stockSuficiente` llega en `false`: conviene avisar al usuario antes de encargar.
 - `precio` y `subtotal` ya tienen el descuento vigente aplicado; `precioLista` y `descuento` funcionan igual que en el producto.
+- En un producto con colores, `color` llega como `{ "id": 1, "nombre": "Rojo", "hex": "#C0392B" }` y `stockDisponible` es el stock **de ese color**. Sin `colorId` da 400 "Elegí un color de ...". Si el color se quita o se queda sin stock, funciona igual que con un producto: aviso o `stockSuficiente: false`.
 - Un token mal formado da 400; uno inexistente, 404.
 
 ### Pedidos
@@ -342,7 +380,7 @@ Respuesta:
   "estado": "PENDIENTE",
   "clienteNombre": "Juana Pérez",
   "total": 47001.5,
-  "items": [ { "nombreProducto": "Almohadón", "precioUnitario": 15000.5, "precioLista": null, "descuento": null, "cantidad": 3, "subtotal": 45001.5 } ],
+  "items": [ { "nombreProducto": "Almohadón", "nombreColor": null, "precioUnitario": 15000.5, "precioLista": null, "descuento": null, "cantidad": 3, "subtotal": 45001.5 } ],
   "createdAt": "2026-12-11T19:30:00.000Z",
   "whatsappUrl": "https://wa.me/549...?text=..."
 }
@@ -431,7 +469,11 @@ Body de creación:
   "precio": 15000.5,
   "costo": 8000,
   "stock": 10,
-  "destacado": false
+  "destacado": false,
+  "colores": [
+    { "nombre": "Rojo", "hex": "#C0392B", "stock": 10 },
+    { "nombre": "Azul", "stock": 5 }
+  ]
 }
 ```
 
@@ -441,15 +483,27 @@ Body de creación:
 | `nombre` | obligatorio, 2–150 caracteres, único (genera el `slug`) |
 | `precio` | obligatorio, ≥ 0, hasta 2 decimales |
 | `costo` | opcional; **solo lo ve el admin**; sirve para calcular la ganancia |
-| `stock` | opcional, entero ≥ 0 (por defecto 0) |
+| `stock` | opcional, entero de 0 a 999.999 (por defecto 0). **Se ignora si el producto tiene colores** |
 | `descripcion` | opcional, hasta 5000 caracteres |
 | `destacado` | opcional, booleano |
+| `colores` | opcional, hasta 30. Cada uno: `nombre` (1–50, sin repetir; no distingue mayúsculas ni tildes), `hex` opcional (`#RRGGBB`), `stock` (entero ≥ 0) |
+
+**Colores al editar** (`PATCH`): `colores` es la **lista completa**.
+- Si no se envía, los colores no se tocan.
+- Cada color con `id` se edita; uno sin `id` se crea, o reactiva uno anterior con el mismo nombre.
+- Los que no vienen en la lista se quitan (ver [reglas](#45-colores-stock-por-color)).
+- `"colores": []` hace que el producto deje de venderse por color; en ese caso se usa el `stock` enviado, o queda el actual.
+
+```json
+{ "colores": [ { "id": 1, "nombre": "Rojo", "hex": "#C0392B", "stock": 8 }, { "nombre": "Verde", "stock": 3 } ] }
+```
 
 Respuesta: parecida a la [vista pública](#productos), con estas diferencias:
 
 - `precio` es el precio de **lista** (el que se edita), no el final.
 - No trae `precioLista`. En su lugar trae `descuento` (% cargado, aunque esté vencido), `descuentoHasta` (`"YYYY-MM-DD"` o `null`), `descuentoVigente` (booleano) y `precioFinal` (lo que se cobra hoy).
 - Suma `categoriaId`, `costo`, `activo`, `createdAt` y `updatedAt`.
+- `colores` trae los colores **activos** con su stock, igual que en la tienda. El filtro `sinStock` usa el total.
 
 Los endpoints de imágenes responden el producto actualizado.
 
@@ -485,10 +539,10 @@ Fila del listado:
 Detalle: los mismos campos (sin `cantidadItems`) más `notas` e `items`:
 
 ```json
-"items": [ { "id": 1, "productoId": 3, "nombreProducto": "Almohadón", "precioUnitario": 12000.4, "precioLista": 15000.5, "descuento": 20, "costoUnitario": 8000, "cantidad": 3, "subtotal": 36001.2 } ]
+"items": [ { "id": 1, "productoId": 3, "colorId": null, "nombreProducto": "Almohadón", "nombreColor": null, "precioUnitario": 12000.4, "precioLista": 15000.5, "descuento": 20, "costoUnitario": 8000, "cantidad": 3, "subtotal": 36001.2 } ]
 ```
 
-> `nombreProducto`, `precioUnitario`, `precioLista`, `descuento` y `costoUnitario` son una **foto al momento del pedido**: si después cambia el precio o la promo del producto, el pedido no cambia. `precioUnitario` es el precio cobrado; `precioLista` y `descuento` son `null` si el item no tuvo descuento.
+> `nombreProducto`, `nombreColor`, `precioUnitario`, `precioLista`, `descuento` y `costoUnitario` son una **foto al momento del pedido**: si después cambia el precio o la promo del producto, el pedido no cambia. `precioUnitario` es el precio cobrado; `precioLista` y `descuento` son `null` si el item no tuvo descuento.
 
 Venta manual:
 
@@ -500,7 +554,7 @@ Venta manual:
   "notas": "Pagó en efectivo",
   "items": [
     { "productoId": 3, "cantidad": 2 },
-    { "productoId": 5, "cantidad": 1, "precioUnitario": 1800 }
+    { "productoId": 5, "colorId": 1, "cantidad": 1, "precioUnitario": 1800 }
   ]
 }
 ```
@@ -510,7 +564,8 @@ Venta manual:
 | `clienteNombre` | obligatorio |
 | `clienteTelefono`, `clienteDireccion`, `clienteEmail`, `notas` | opcionales |
 | `fecha` | opcional (por defecto ahora); no puede ser futura |
-| `items` | 1–50 items, sin productos repetidos; `cantidad` entre 1 y 999 |
+| `items` | 1–50 items, sin repetir producto + color; `cantidad` entre 1 y 999 |
+| `colorId` | obligatorio si el producto se vende por color; el stock se descuenta de ese color |
 | `precioUnitario` | opcional; precio especial (si no se envía, usa el precio actual con el descuento vigente) |
 
 Errores:
@@ -529,11 +584,14 @@ Errores:
 
 Filtros del listado: `tipo`, `productoId`, `desde` / `hasta` (por fecha de la pérdida), `page` y `limit`.
 
-Ejemplos de body (reglas por tipo en [4.5](#45-pérdidas)):
+Ejemplos de body (reglas por tipo en [4.6](#46-pérdidas)):
 
 ```jsonc
 // Rotura: el monto se calcula solo
 { "tipo": "ROTURA", "productoId": 3, "cantidad": 1, "descripcion": "Se cayó del estante" }
+
+// Rotura de un producto que se vende por color: colorId obligatorio
+{ "tipo": "ROTURA", "productoId": 5, "colorId": 1, "cantidad": 1 }
 
 // Gasto
 { "tipo": "GASTO", "monto": 4500, "descripcion": "Envío a Córdoba", "fecha": "2026-11-03" }
@@ -553,6 +611,7 @@ Respuesta:
 {
   "id": 1, "tipo": "ROTURA",
   "producto": { "id": 3, "nombre": "Almohadón", "slug": "almohadon" },
+  "color": null,
   "cantidad": 1, "ajusteStock": -1, "monto": 8000,
   "descripcion": "Se cayó del estante", "fecha": "...",
   "registradaPor": { "id": 1, "nombre": "Administrador" },
@@ -560,7 +619,7 @@ Respuesta:
 }
 ```
 
-`ajusteStock` indica cuánto movió el stock: negativo si lo descontó, positivo si lo repuso, 0 si no lo tocó.
+`ajusteStock` indica cuánto movió el stock: negativo si lo descontó, positivo si lo repuso, 0 si no lo tocó. `color` es `{ "id", "nombre" }` cuando la pérdida fue de un color.
 
 ### 7.5 Descuentos — `/api/admin/descuentos`
 
@@ -686,10 +745,13 @@ Productos **activos** con stock menor o igual a `umbral` (por defecto 3, de 0 a 
 ```
 Admin ─┬─< HistorialPrecio >── Producto ──< ImagenProducto
        └─< Perdida >───────────┘   │
+                                   ├──< ColorProducto
                                    ├──> Categoria
 Carrito ──< ItemCarrito >──────────┤
 Pedido ───< ItemPedido >───────────┘
 ```
+
+(`ItemCarrito`, `ItemPedido` y `Perdida` apuntan además, de forma opcional, a un `ColorProducto`.)
 
 | Tabla | Notas |
 |---|---|
@@ -697,10 +759,11 @@ Pedido ───< ItemPedido >───────────┘
 | `categorias` | `slug` único; `activa` = borrado lógico; imagen en Cloudinary |
 | `productos` | `precio` (de lista) y `costo` en Decimal(10,2); `activo` = borrado lógico; `destacado` para la home; `descuento` (%) y `descuento_hasta` (fin **exclusivo**: 00:00 del día siguiente al último día) |
 | `imagenes_producto` | url + `publicId` de Cloudinary + `orden` |
+| `colores_producto` | `nombre` (único por producto), `hex` opcional, `stock`, `orden`; `activo = false` = color quitado que se conserva por historial. Si un producto tiene colores activos, su `stock` es la suma |
 | `historial_precios` | cada cambio de precio, con el admin que lo hizo |
-| `carritos` / `items_carrito` | carrito anónimo (id = token UUID); se borran tras 30 días sin uso |
-| `pedidos` / `items_pedido` | `codigo` RM-xxxxxx; items con snapshot de nombre, precio cobrado, precio de lista y % de descuento, y costo |
-| `perdidas` | tipo, monto, producto opcional y `ajusteStock` |
+| `carritos` / `items_carrito` | carrito anónimo (id = token UUID); se borran tras 30 días sin uso; `color_id` opcional (un renglón por producto + color) |
+| `pedidos` / `items_pedido` | `codigo` RM-xxxxxx; items con snapshot de nombre, color (`nombre_color`), precio cobrado, precio de lista y % de descuento, y costo |
+| `perdidas` | tipo, monto, producto y color opcionales, y `ajusteStock` |
 
 Las categorías y productos **no se borran físicamente**: se desactivan, para no romper pedidos, historial ni estadísticas.
 

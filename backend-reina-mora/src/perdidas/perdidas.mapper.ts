@@ -3,6 +3,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 export const INCLUDE_PERDIDA = {
   producto: { select: { id: true, nombre: true, slug: true } },
+  color: { select: { id: true, nombre: true } },
   admin: { select: { id: true, nombre: true } },
 } satisfies Prisma.PerdidaInclude;
 
@@ -13,6 +14,7 @@ export function toPerdida(p: PerdidaConRelaciones) {
     id: p.id,
     tipo: p.tipo,
     producto: p.producto,
+    color: p.color,
     cantidad: p.cantidad,
     ajusteStock: p.ajusteStock,
     monto: toNumber(p.monto),

@@ -16,6 +16,7 @@ import { useFetch } from '../../hooks/useFetch'
 import { adminLossesService } from '../../services/adminLossesService'
 import { LOSS_TYPES } from '../../utils/constants'
 import { formatCurrency, formatDate } from '../../utils/format'
+import { withColor } from '../../utils/product'
 
 const PAGE_SIZE = 20
 const TYPE_OPTIONS = Object.entries(LOSS_TYPES).map(([value, rules]) => ({ value, label: rules.label }))
@@ -28,8 +29,9 @@ function stockText(adjustment) {
 function deleteMessage(loss) {
   if (!loss) return null
   const base = `${LOSS_TYPES[loss.tipo]?.label} por ${formatCurrency(loss.monto)} del ${formatDate(loss.fecha)}.`
-  if (loss.ajusteStock < 0) return `${base} Se devuelven ${Math.abs(loss.ajusteStock)} unidades al stock de "${loss.producto?.nombre}".`
-  if (loss.ajusteStock > 0) return `${base} Se descuentan ${loss.ajusteStock} unidades del stock de "${loss.producto?.nombre}".`
+  const name = withColor(loss.producto?.nombre, loss.color?.nombre)
+  if (loss.ajusteStock < 0) return `${base} Se devuelven ${Math.abs(loss.ajusteStock)} unidades al stock de "${name}".`
+  if (loss.ajusteStock > 0) return `${base} Se descuentan ${loss.ajusteStock} unidades del stock de "${name}".`
   return `${base} No afecta el stock.`
 }
 
@@ -124,7 +126,7 @@ export default function LossesPage() {
         loss.producto ? (
           <span>
             <Link to={`/admin/productos/${loss.producto.id}`} className="hover:text-mist">
-              {loss.producto.nombre}
+              {withColor(loss.producto.nombre, loss.color?.nombre)}
             </Link>
             {loss.cantidad ? <span className="text-muted"> × {loss.cantidad}</span> : null}
           </span>

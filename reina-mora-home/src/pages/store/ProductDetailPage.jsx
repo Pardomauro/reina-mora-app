@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AddToCartButton from '../../components/store/AddToCartButton'
+import ColorPicker from '../../components/store/ColorPicker'
 import EmptyState from '../../components/store/EmptyState'
 import ImageGallery from '../../components/store/ImageGallery'
 import Price from '../../components/store/Price'
@@ -14,7 +15,7 @@ import { useFetch } from '../../hooks/useFetch'
 import { catalogService } from '../../services/catalogService'
 import { CART_MAX_QTY } from '../../utils/constants'
 import { formatDay } from '../../utils/format'
-import { getSortedImages, getStockLabel } from '../../utils/product'
+import { getSortedImages, getStockLabel, hasColors } from '../../utils/product'
 
 export default function ProductDetailPage() {
   const { slug } = useParams()
@@ -57,9 +58,19 @@ export default function ProductDetailPage() {
 
 function ProductDetail({ product }) {
   const [quantity, setQuantity] = useState(1)
+  const [colorId, setColorId] = useState(null)
   const images = getSortedImages(product)
-  const maxQuantity = Math.max(1, Math.min(product.stock, CART_MAX_QTY))
+  const byColor = hasColors(product)
+  const color = byColor ? product.colores.find((item) => item.id === colorId) : null
+  // Con colores, el límite es el stock del color elegido; antes de elegir, el total.
+  const stock = color ? color.stock : product.stock
+  const maxQuantity = Math.max(1, Math.min(stock, CART_MAX_QTY))
   const soldOut = product.stock <= 0
+
+  const chooseColor = (id) => {
+    setColorId(id)
+    setQuantity(1) // el nuevo color puede tener menos stock
+  }
 
   return (
     <>
@@ -94,7 +105,7 @@ function ProductDetail({ product }) {
                 />
               </p>
               <p className="rounded-full border border-line px-s12 py-1 text-small text-muted">
-                {getStockLabel(product.stock)}
+                {getStockLabel(stock)}
               </p>
             </div>
             {product.descuento && product.descuentoHasta && (
@@ -102,14 +113,24 @@ function ProductDetail({ product }) {
             )}
 
             <div className="card flex flex-col gap-s18 p-s24">
+              {byColor && !soldOut && (
+                <ColorPicker colors={product.colores} value={colorId} onChange={chooseColor} />
+              )}
+
               {!soldOut && (
                 <div className="flex items-center justify-between gap-s12">
                   <span className="eyebrow">Cantidad</span>
-                  <QuantitySelector value={quantity} max={maxQuantity} onChange={setQuantity} className="w-fit" />
+                  <QuantitySelector
+                    value={quantity}
+                    max={maxQuantity}
+                    onChange={setQuantity}
+                    disabled={byColor && !color}
+                    className="w-fit"
+                  />
                 </div>
               )}
 
-              <AddToCartButton product={product} quantity={quantity} />
+              <AddToCartButton product={product} quantity={quantity} color={color} />
 
               <p className="text-small text-muted">Encargás online y coordinamos el pago y la entrega por WhatsApp.</p>
             </div>

@@ -6,6 +6,12 @@ import type { OrdenProducto } from './dto/query-productos.dto.js';
 export const INCLUDE_PRODUCTO = {
   categoria: { select: { id: true, nombre: true, slug: true } },
   imagenes: { select: { id: true, url: true, orden: true }, orderBy: { orden: 'asc' } },
+  // Solo los activos: los desactivados existen para conservar el historial de pedidos.
+  colores: {
+    where: { activo: true },
+    select: { id: true, nombre: true, hex: true, stock: true },
+    orderBy: [{ orden: 'asc' }, { id: 'asc' }],
+  },
 } satisfies Prisma.ProductoInclude;
 
 export type ProductoConRelaciones = Prisma.ProductoGetPayload<{ include: typeof INCLUDE_PRODUCTO }>;
@@ -43,6 +49,8 @@ export function toProductoPublico(p: ProductoConRelaciones) {
     destacado: p.destacado,
     categoria: p.categoria,
     imagenes: p.imagenes,
+    // Vacío = se vende sin elegir color. Con colores, el visitante debe elegir uno con stock.
+    colores: p.colores,
   };
 }
 
@@ -66,6 +74,7 @@ export function toProductoAdmin(p: ProductoConRelaciones) {
     destacado: p.destacado,
     categoria: p.categoria,
     imagenes: p.imagenes,
+    colores: p.colores,
     categoriaId: p.categoriaId,
     costo: toNumber(p.costo),
     activo: p.activo,

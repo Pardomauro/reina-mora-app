@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CheckoutForm from '../../components/store/CheckoutForm'
+import ColorSwatch from '../../components/store/ColorSwatch'
 import EmptyState from '../../components/store/EmptyState'
 import Price from '../../components/store/Price'
 import ProductImage from '../../components/store/ProductImage'
@@ -10,6 +11,7 @@ import { useCart } from '../../hooks/useCart'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { orderService } from '../../services/orderService'
 import { formatCurrency } from '../../utils/format'
+import { cartItemKey } from '../../utils/product'
 
 /**
  * Encargar pedido (README 4.2): POST /pedidos → redirige a `whatsappUrl`.
@@ -90,13 +92,19 @@ export default function CheckoutPage() {
 
           <ul className="mt-s18 flex flex-col divide-y divide-line-soft">
             {items.map((item) => (
-              <li key={item.productoId} className="flex gap-s12 py-s12 text-body">
+              <li key={cartItemKey(item)} className="flex gap-s12 py-s12 text-body">
                 <div className="w-14 shrink-0">
                   <ProductImage src={item.imagen} alt="" />
                 </div>
                 <div className="flex flex-1 justify-between gap-s12">
                   <div>
                     <p>{item.nombre}</p>
+                    {item.color && (
+                      <p className="flex items-center gap-s6 text-small">
+                        <ColorSwatch hex={item.color.hex} />
+                        Color: {item.color.nombre}
+                      </p>
+                    )}
                     <p className="text-small text-muted">
                       {item.cantidad} ×{' '}
                       <Price price={item.precio} listPrice={item.precioLista} discount={item.descuento} />

@@ -138,7 +138,8 @@ export default function ProductEditPage() {
         <div className="grid gap-s60 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section className="max-w-3xl">
             <ProductForm
-              key={current?.id ?? 'nuevo'}
+              // Se reinicia tras guardar, para tomar los ids de los colores recién creados
+              key={current ? `${current.id}-${current.updatedAt}` : 'nuevo'}
               product={current}
               categories={categories.data ?? []}
               onSubmit={handleSubmit}

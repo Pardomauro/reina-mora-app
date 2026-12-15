@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { paginate } from '../common/dto/pagination-query.dto.js';
 import { rangoFechas } from '../common/utils/fechas.js';
 import { Prisma, TipoPerdida } from '../generated/prisma/client.js';
-import { descontarStock, devolverStock } from '../pedidos/pedidos.helpers.js';
+import { descontarStock, devolverStock, elegirColor } from '../pedidos/pedidos.helpers.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActualizarPerdidaDto } from './dto/actualizar-perdida.dto.js';
 import { CrearPerdidaDto } from './dto/crear-perdida.dto.js';
@@ -59,20 +59,37 @@ export class PerdidasService {
     const perdida = await this.prisma.$transaction(async (tx) => {
       let monto = dto.monto !== undefined ? new Prisma.Decimal(dto.monto) : undefined;
       let ajusteStock = 0;
+      let colorId: number | null = null;
 
       if (dto.productoId !== undefined && dto.cantidad !== undefined) {
-        const producto = await tx.producto.findUnique({ where: { id: dto.productoId } });
+        const producto = await tx.producto.findUnique({
+          where: { id: dto.productoId },
+          include: { colores: { where: { activo: true }, select: { id: true, nombre: true } } },
+        });
         if (!producto) throw new BadRequestException(`El producto ${dto.productoId} no existe`);
 
+        const mueveStock = CON_PRODUCTO.includes(dto.tipo) || dto.reponerStock === true;
+        // El color es obligatorio solo si se mueve stock; en una devolución sin reponer es informativo.
+        const color =
+          mueveStock || dto.colorId !== undefined
+            ? elegirColor(producto.nombre, producto.colores, dto.colorId)
+            : null;
+        colorId = color?.id ?? null;
+        const movimiento = {
+          productoId: producto.id,
+          colorId,
+          cantidad: dto.cantidad,
+          nombreProducto: producto.nombre,
+          nombreColor: color?.nombre ?? null,
+        };
+
         if (CON_PRODUCTO.includes(dto.tipo)) {
-          await descontarStock(tx, [
-            { productoId: producto.id, cantidad: dto.cantidad, nombreProducto: producto.nombre },
-          ]);
+          await descontarStock(tx, [movimiento]);
           ajusteStock = -dto.cantidad;
           // Valor de la mercadería perdida: a costo si se conoce; si no, a precio de venta.
           monto ??= (producto.costo ?? producto.precio).mul(dto.cantidad);
         } else if (dto.reponerStock) {
-          await devolverStock(tx, [{ productoId: producto.id, cantidad: dto.cantidad }]);
+          await devolverStock(tx, [movimiento]);
           ajusteStock = dto.cantidad;
         }
       }
@@ -85,6 +102,7 @@ export class PerdidasService {
         data: {
           tipo: dto.tipo,
           productoId: dto.productoId,
+          colorId,
           cantidad: dto.cantidad,
           ajusteStock,
           monto,
@@ -118,19 +136,23 @@ export class PerdidasService {
     await this.prisma.$transaction(async (tx) => {
       const perdida = await tx.perdida.findUnique({
         where: { id },
-        include: { producto: { select: { nombre: true } } },
+        include: { producto: { select: { nombre: true } }, color: { select: { nombre: true } } },
       });
       if (!perdida) throw new NotFoundException('Pérdida no encontrada');
 
       if (perdida.productoId !== null && perdida.ajusteStock < 0) {
-        await devolverStock(tx, [{ productoId: perdida.productoId, cantidad: -perdida.ajusteStock }]);
+        await devolverStock(tx, [
+          { productoId: perdida.productoId, colorId: perdida.colorId, cantidad: -perdida.ajusteStock },
+        ]);
       } else if (perdida.productoId !== null && perdida.ajusteStock > 0) {
         // La devolución había repuesto stock: se vuelve a sacar (si todavía está).
         await descontarStock(tx, [
           {
             productoId: perdida.productoId,
+            colorId: perdida.colorId,
             cantidad: perdida.ajusteStock,
             nombreProducto: perdida.producto?.nombre ?? `#${perdida.productoId}`,
+            nombreColor: perdida.color?.nombre ?? null,
           },
         ]);
       }
@@ -146,6 +168,9 @@ export class PerdidasService {
 
     if (tieneProducto !== tieneCantidad) {
       throw new BadRequestException('productoId y cantidad deben enviarse juntos');
+    }
+    if (dto.colorId !== undefined && !tieneProducto) {
+      throw new BadRequestException('colorId requiere productoId y cantidad');
     }
     if (dto.reponerStock !== undefined && dto.tipo !== TipoPerdida.DEVOLUCION) {
       throw new BadRequestException('reponerStock solo aplica a devoluciones');

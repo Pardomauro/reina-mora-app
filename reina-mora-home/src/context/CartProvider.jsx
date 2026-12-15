@@ -69,18 +69,21 @@ export function CartProvider({ children }) {
     return creatingRef.current
   }, [applyCart])
 
-  /** Agrega un producto. Los errores (sin stock, etc.) se propagan para mostrarlos. */
+  /**
+   * Agrega un producto (con `colorId` si se vende por color).
+   * Los errores (sin stock, etc.) se propagan para mostrarlos.
+   */
   const addItem = useCallback(
-    async (productoId, cantidad = 1) => {
+    async (productoId, cantidad = 1, colorId = null) => {
       let token = await ensureToken()
       let next
       try {
-        next = await cartService.addItem(token, productoId, cantidad)
+        next = await cartService.addItem(token, productoId, cantidad, colorId)
       } catch (error) {
         if (error.status !== 404) throw error
         storage.removeCartToken()
         token = await ensureToken()
-        next = await cartService.addItem(token, productoId, cantidad)
+        next = await cartService.addItem(token, productoId, cantidad, colorId)
       }
       applyCart(next)
       return next
@@ -108,12 +111,14 @@ export function CartProvider({ children }) {
     [applyCart, resetCart],
   )
 
+  /** `item` es el renglón del carrito (usa su productoId y colorId). */
   const updateItem = useCallback(
-    (productoId, cantidad) => mutate((token) => cartService.updateItem(token, productoId, cantidad)),
+    (item, cantidad) =>
+      mutate((token) => cartService.updateItem(token, item.productoId, item.colorId, cantidad)),
     [mutate],
   )
   const removeItem = useCallback(
-    (productoId) => mutate((token) => cartService.removeItem(token, productoId)),
+    (item) => mutate((token) => cartService.removeItem(token, item.productoId, item.colorId)),
     [mutate],
   )
   const clear = useCallback(() => mutate((token) => cartService.clear(token)), [mutate])

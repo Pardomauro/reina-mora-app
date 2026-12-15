@@ -147,7 +147,16 @@ export default function ProductsPage() {
       key: 'stock',
       header: 'Stock',
       align: 'right',
-      render: (product) => (product.stock <= 0 ? <span className="underline underline-offset-4">0</span> : product.stock),
+      render: (product) => (
+        <div>
+          {product.stock <= 0 ? <span className="underline underline-offset-4">0</span> : product.stock}
+          {product.colores?.length > 0 && (
+            <p className="max-w-48 text-caption text-muted">
+              {product.colores.map((color) => `${color.nombre} ${color.stock}`).join(' · ')}
+            </p>
+          )}
+        </div>
+      ),
     },
     { key: 'estado', header: 'Estado', render: (product) => <StatusText active={product.activo} /> },
     {

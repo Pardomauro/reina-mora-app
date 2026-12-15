@@ -1,3 +1,4 @@
+import { nombreConColor } from './pedidos.helpers.js';
 import type { PedidoConItems } from './pedidos.mapper.js';
 
 /** 17000 -> "$17.000" · 1500.5 -> "$1.500,50" */
@@ -15,7 +16,7 @@ export function formatMonto(valor: number): string {
 export function armarMensajePedido(pedido: PedidoConItems): string {
   const lineasProductos = pedido.items.map(
     (i) =>
-      `• ${i.cantidad} x ${i.nombreProducto} — ${formatMonto(i.subtotal.toNumber())}` +
+      `• ${i.cantidad} x ${nombreConColor(i.nombreProducto, i.nombreColor)} — ${formatMonto(i.subtotal.toNumber())}` +
       (i.descuento ? ` (${i.descuento} % off)` : ''),
   );
 

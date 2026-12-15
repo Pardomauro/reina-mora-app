@@ -1,5 +1,6 @@
 import { useCart } from '../../hooks/useCart'
 import { formatCurrency } from '../../utils/format'
+import { cartItemKey } from '../../utils/product'
 import Loader from '../ui/Loader'
 import Modal from '../ui/Modal'
 import TextButton from '../ui/TextButton'
@@ -67,7 +68,7 @@ export default function CartDrawer() {
       ) : (
         <ul className="divide-y divide-line-soft">
           {items.map((item) => (
-            <CartItem key={item.productoId} item={item} onNavigate={close} />
+            <CartItem key={cartItemKey(item)} item={item} onNavigate={close} />
           ))}
         </ul>
       )}

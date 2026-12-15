@@ -12,7 +12,10 @@ export const adminProductsService = {
 
   get: (id, options) => adminApi.get(`${BASE}/${id}`, options),
 
-  /** @param {{categoriaId, nombre, descripcion?, precio, costo?, stock?, destacado?}} data */
+  /**
+   * @param {{categoriaId, nombre, descripcion?, precio, costo?, stock?, destacado?, colores?}} data
+   * `colores`: [{ id?, nombre, hex?, stock }]. Al editar es la lista completa; con colores, `stock` se ignora.
+   */
   create: (data) => adminApi.post(BASE, data),
 
   /** Mismos campos que create, todos opcionales, + `activo`. */

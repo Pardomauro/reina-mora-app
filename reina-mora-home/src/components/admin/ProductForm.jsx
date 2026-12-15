@@ -112,7 +112,7 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-s24">
-      <div className="grid gap-s24 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-s24 sm:grid-cols-2">
         <Input
           label="Nombre"
           name="nombre"
@@ -145,7 +145,7 @@ export default function ProductForm({ product, categories = [], onSubmit, submit
         hint="Medidas, materiales, cuidados…"
       />
 
-      <div className="grid gap-s24 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-s24 sm:grid-cols-3">
         <Input
           label="Precio de venta"
           name="precio"

@@ -135,8 +135,8 @@ export default function ProductEditPage() {
           <TextLink to="/admin/categorias">Ir a categorías</TextLink>
         </Notice>
       ) : (
-        <div className="grid gap-s60 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section className="max-w-3xl">
+        <div className="grid grid-cols-1 gap-s36 md:gap-s60 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section className="min-w-0 max-w-3xl">
             <ProductForm
               // Se reinicia tras guardar, para tomar los ids de los colores recién creados
               key={current ? `${current.id}-${current.updatedAt}` : 'nuevo'}
@@ -149,7 +149,7 @@ export default function ProductEditPage() {
           </section>
 
           {!isNew && (
-            <div className="flex flex-col gap-s60">
+            <div className="flex min-w-0 flex-col gap-s36 md:gap-s60">
               <ImageManager product={current} onChange={(updated) => product.setData((prev) => ({ ...prev, ...updated }))} />
               <DiscountInfo product={current} />
               <PriceHistory productId={current.id} price={current.precio} />

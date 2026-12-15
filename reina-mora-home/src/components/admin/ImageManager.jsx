@@ -79,16 +79,21 @@ export default function ImageManager({ product, onChange }) {
       </div>
 
       {images.length > 0 ? (
-        <ul className={cn('grid grid-cols-3 gap-s12 sm:grid-cols-4 lg:grid-cols-5', busy && 'opacity-60')}>
+        <ul
+          className={cn(
+            'grid grid-cols-2 gap-s12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-3',
+            busy && 'opacity-60',
+          )}
+        >
           {images.map((image, index) => (
-            <li key={image.id} className="flex flex-col gap-s6">
+            <li key={image.id} className="flex min-w-0 flex-col gap-s6">
               <ProductImage src={image.url} alt={`Imagen ${index + 1}`} />
-              <div className="flex items-center justify-between text-small">
+              <div className="flex flex-wrap items-center justify-between gap-x-s6 gap-y-1 text-small">
                 <span className="text-caption uppercase text-muted">{index === 0 ? 'Principal' : index + 1}</span>
-                <div className="flex items-center gap-s6">
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="cursor-pointer px-0.5 hover:text-mist disabled:cursor-not-allowed disabled:opacity-30"
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
                     onClick={() => move(index, -1)}
                     disabled={busy || index === 0}
                     aria-label="Mover a la izquierda"
@@ -97,7 +102,7 @@ export default function ImageManager({ product, onChange }) {
                   </button>
                   <button
                     type="button"
-                    className="cursor-pointer px-0.5 hover:text-mist disabled:cursor-not-allowed disabled:opacity-30"
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
                     onClick={() => move(index, 1)}
                     disabled={busy || index === images.length - 1}
                     aria-label="Mover a la derecha"
@@ -106,7 +111,7 @@ export default function ImageManager({ product, onChange }) {
                   </button>
                   <button
                     type="button"
-                    className="link disabled:opacity-30"
+                    className="link ml-1 disabled:opacity-30"
                     onClick={() => setToDelete(image)}
                     disabled={busy}
                   >
@@ -118,7 +123,7 @@ export default function ImageManager({ product, onChange }) {
           ))}
         </ul>
       ) : (
-        <p className="bg-bone px-s18 py-s24 text-body text-muted">
+        <p className="rounded-[var(--radius-control)] bg-bone px-s18 py-s24 text-body text-muted">
           Este producto todavía no tiene imágenes. Sin imagen se muestra un recuadro gris en la tienda.
         </p>
       )}

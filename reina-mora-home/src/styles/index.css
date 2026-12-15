@@ -107,6 +107,16 @@
     font-weight: 600;
   }
 
+  /*
+   * Responsive: los hijos de una grilla pueden achicarse por debajo de su contenido.
+   * Sin esto, una tabla ancha, un select con opciones largas o una palabra larga
+   * estiran toda la columna en mobile y los campos se salen de la pantalla.
+   * `:where` deja especificidad 0: cualquier clase (min-w-*) lo sobreescribe.
+   */
+  :where(.grid) > * {
+    min-width: 0;
+  }
+
   ::selection {
     @apply bg-ink text-cream;
   }

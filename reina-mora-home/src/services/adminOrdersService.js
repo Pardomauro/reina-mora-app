@@ -14,11 +14,11 @@ export const adminOrdersService = {
 
   /**
    * Venta manual (nace CONFIRMADA y descuenta stock).
-   * @param {{clienteNombre, clienteTelefono?, clienteDireccion?, clienteEmail?, fecha?, notas?, items: {productoId, cantidad, precioUnitario?}[]}} data
+   * @param {{clienteNombre, clienteTelefono?, clienteDireccion?, fecha?, notas?, items: {productoId, cantidad, precioUnitario?}[]}} data
    */
   createManualSale: (data) => adminApi.post(BASE, data),
 
-  /** @param {{clienteNombre?, clienteTelefono?, clienteDireccion?, clienteEmail?, notas?}} data */
+  /** @param {{clienteNombre?, clienteTelefono?, clienteDireccion?, notas?}} data */
   update: (id, data) => adminApi.patch(`${BASE}/${id}`, data),
 
   /** @param {'CONFIRMADO'|'ENTREGADO'|'CANCELADO'} estado */

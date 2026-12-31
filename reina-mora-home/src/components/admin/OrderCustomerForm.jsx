@@ -5,7 +5,7 @@ import ErrorMessage from '../ui/ErrorMessage'
 import Input from '../ui/Input'
 import TextButton from '../ui/TextButton'
 
-const FIELDS = ['clienteNombre', 'clienteTelefono', 'clienteDireccion', 'clienteEmail']
+const FIELDS = ['clienteNombre', 'clienteTelefono', 'clienteDireccion']
 
 /** Corrige los datos del cliente de un pedido. Envía solo lo que cambió. */
 export default function OrderCustomerForm({ order, onSubmit, onCancel, submitting = false, error }) {
@@ -24,7 +24,6 @@ export default function OrderCustomerForm({ order, onSubmit, onCancel, submittin
       clienteNombre: values.clienteNombre.trim(),
       clienteTelefono: values.clienteTelefono.trim() || null,
       clienteDireccion: values.clienteDireccion.trim() || null,
-      clienteEmail: values.clienteEmail.trim().toLowerCase() || null,
     }
     onSubmit(pickChanged(order, payload))
   }
@@ -34,7 +33,6 @@ export default function OrderCustomerForm({ order, onSubmit, onCancel, submittin
       <Input label="Nombre" name="clienteNombre" maxLength={150} required value={values.clienteNombre} onChange={handleChange} error={errors.clienteNombre} />
       <Input label="Teléfono" name="clienteTelefono" type="tel" maxLength={30} value={values.clienteTelefono} onChange={handleChange} error={errors.clienteTelefono} />
       <Input label="Dirección" name="clienteDireccion" maxLength={255} value={values.clienteDireccion} onChange={handleChange} error={errors.clienteDireccion} />
-      <Input label="Email" name="clienteEmail" type="email" maxLength={150} value={values.clienteEmail} onChange={handleChange} error={errors.clienteEmail} />
       <ErrorMessage error={error} />
       <div className="flex items-center justify-end gap-s24">
         <TextButton underline={false} onClick={onCancel} className="text-muted">

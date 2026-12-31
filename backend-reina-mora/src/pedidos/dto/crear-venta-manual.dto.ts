@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsEmail,
   IsInt,
   IsISO8601,
   IsNumber,
@@ -64,12 +63,6 @@ export class CrearVentaManualDto {
   @IsString()
   @MaxLength(255)
   clienteDireccion?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @IsEmail()
-  @MaxLength(150)
-  clienteEmail?: string;
 
   @IsOptional()
   @IsString()

@@ -4,7 +4,7 @@ import ErrorMessage from '../ui/ErrorMessage'
 import Input from '../ui/Input'
 import TextButton from '../ui/TextButton'
 
-const INITIAL_VALUES = { nombreApellido: '', telefono: '', direccion: '', email: '' }
+const INITIAL_VALUES = { nombreApellido: '', telefono: '', direccion: '' }
 
 /**
  * Datos del cliente para el pedido. Valida con las mismas reglas que la API
@@ -33,7 +33,6 @@ export default function CheckoutForm({ onSubmit, submitting = false, disabled = 
       nombreApellido: values.nombreApellido.trim(),
       telefono: values.telefono.trim(),
       direccion: values.direccion.trim(),
-      email: values.email.trim().toLowerCase(),
     })
   }
 
@@ -73,18 +72,6 @@ export default function CheckoutForm({ onSubmit, submitting = false, disabled = 
         value={values.direccion}
         onChange={handleChange}
         error={errors.direccion}
-      />
-      <Input
-        label="Email"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        placeholder="tu@email.com"
-        required
-        value={values.email}
-        onChange={handleChange}
-        error={errors.email}
       />
 
       <ErrorMessage error={serverError} />

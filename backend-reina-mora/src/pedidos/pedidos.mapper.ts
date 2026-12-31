@@ -17,7 +17,6 @@ function camposBase(p: PedidoConConteo | PedidoConItems) {
     clienteNombre: p.clienteNombre,
     clienteTelefono: p.clienteTelefono,
     clienteDireccion: p.clienteDireccion,
-    clienteEmail: p.clienteEmail,
     total: toNumber(p.total),
     fechaConfirmacion: p.fechaConfirmacion,
     createdAt: p.createdAt,

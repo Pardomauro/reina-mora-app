@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { TELEFONO_REGEX, trim } from './crear-pedido.dto.js';
 
 /** Corrección de datos del cliente y notas internas (no cambia items ni estado). */
@@ -20,12 +20,6 @@ export class ActualizarPedidoDto {
   @IsString()
   @MaxLength(255)
   clienteDireccion?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @IsEmail()
-  @MaxLength(150)
-  clienteEmail?: string;
 
   @IsOptional()
   @IsString()

@@ -27,7 +27,6 @@ export function armarMensajePedido(pedido: PedidoConItems): string {
     `*Nombre:* ${pedido.clienteNombre}`,
     `*Teléfono:* ${pedido.clienteTelefono ?? '-'}`,
     `*Dirección:* ${pedido.clienteDireccion ?? '-'}`,
-    `*Email:* ${pedido.clienteEmail ?? '-'}`,
     '',
     '*Productos:*',
     ...lineasProductos,

@@ -124,12 +124,12 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 
 ### 4.2 Encargar pedido → WhatsApp
 
-1. El visitante completa el formulario: nombre y apellido, teléfono y dirección. No se pide email.
+1. El visitante completa el formulario: nombre y apellido, teléfono, forma de entrega y dirección (no hace falta si retira personalmente). No se pide email.
 2. El frontend envía `POST /api/pedidos` con esos datos y el `cartToken`.
 3. La API:
    - valida stock y disponibilidad;
    - crea el pedido en estado **PENDIENTE** con número automático (`RM-000001`, `RM-000002`, ...);
-   - congela los precios en el pedido y vacía el carrito.
+   - congela los precios y el costo del envío en el pedido (el total incluye el envío) y vacía el carrito.
 4. La respuesta incluye `whatsappUrl`. El frontend redirige ahí (`window.location.href = whatsappUrl`) y se abre el WhatsApp de la tienda con el mensaje ya escrito:
 
 ```
@@ -138,15 +138,33 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 *Pedido:* RM-000001
 *Nombre:* Juana Pérez
 *Teléfono:* +54 9 11 5555-1234
-*Dirección:* Av. Siempreviva 742, CABA
+*Entrega:* Envío dentro de circunvalación
+*Dirección:* Bv. Oroño 1000
 
 *Productos:*
 • 3 x Almohadón — $45.001,50
 • 1 x Vela — $2.000 (20 % off)
 • 2 x Repasador (Rojo) — $40.000
 
-*Total:* $87.001,50
+*Subtotal:* $87.001,50
+*Envío:* $6.000
+*Total:* $93.001,50
 ```
+
+Si elige retiro personal no se muestra la dirección: la línea es `*Entrega:* Retiro personal (necesito la ubicación exacta para retirar)` y el envío figura "sin costo".
+
+#### Formas de entrega
+
+| `metodoEnvio` | Opción | Costo |
+|---|---|---|
+| `ZONA_NORTE` | Envío a zona norte | $3.000 |
+| `DENTRO_CIRCUNVALACION` | Envío dentro del anillo de circunvalación | $6.000 |
+| `FUERA_CIRCUNVALACION` | Envío fuera del anillo de circunvalación | $9.000 |
+| `RETIRO` | Retiro personal (la ubicación se manda por WhatsApp) | sin costo |
+
+Los precios están en `src/pedidos/envios.ts` (única fuente; la tienda los lee de `GET /api/envios`). Cada pedido guarda el costo que tenía al encargarse, así que cambiar un precio no altera pedidos anteriores. Las ventas manuales no tienen envío.
+
+**Estadísticas:** el envío está en el `total` del pedido pero **no cuenta como venta**: se excluye de ventas, ticket promedio y ganancia.
 
 (El "(20 % off)" aparece solo en los productos que se encargaron con descuento, y el color entre paréntesis solo en los que se venden [por color](#45-colores-stock-por-color).)
 
@@ -350,16 +368,18 @@ Todas responden el carrito completo:
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| GET | `/api/envios` | formas de entrega con su precio: `[{ "metodo", "nombre", "detalle", "costo" }]` |
 | POST | `/api/pedidos` | encargar pedido desde el carrito (201) |
 
-Body (todos obligatorios):
+Body:
 
 ```json
 {
   "cartToken": "6f1c2a1e-....",
   "nombreApellido": "Juana Pérez",
   "telefono": "+54 9 11 5555-1234",
-  "direccion": "Av. Siempreviva 742, CABA"
+  "metodoEnvio": "DENTRO_CIRCUNVALACION",
+  "direccion": "Bv. Oroño 1000"
 }
 ```
 
@@ -367,7 +387,8 @@ Body (todos obligatorios):
 |---|---|
 | `nombreApellido` | 3–150 caracteres |
 | `telefono` | 6–30 caracteres: dígitos, espacios, `+`, `-`, `()` |
-| `direccion` | 5–255 caracteres |
+| `metodoEnvio` | obligatorio: `ZONA_NORTE`, `DENTRO_CIRCUNVALACION`, `FUERA_CIRCUNVALACION` o `RETIRO` |
+| `direccion` | 5–255 caracteres; obligatoria salvo con `RETIRO` |
 
 Respuesta:
 
@@ -376,7 +397,9 @@ Respuesta:
   "codigo": "RM-000001",
   "estado": "PENDIENTE",
   "clienteNombre": "Juana Pérez",
-  "total": 47001.5,
+  "metodoEnvio": "DENTRO_CIRCUNVALACION",
+  "costoEnvio": 6000,
+  "total": 53001.5,
   "items": [ { "nombreProducto": "Almohadón", "nombreColor": null, "precioUnitario": 15000.5, "precioLista": null, "descuento": null, "cantidad": 3, "subtotal": 45001.5 } ],
   "createdAt": "2026-12-11T19:30:00.000Z",
   "whatsappUrl": "https://wa.me/549...?text=..."
@@ -528,6 +551,7 @@ Fila del listado:
 {
   "id": 1, "codigo": "RM-000001", "estado": "PENDIENTE", "origen": "WEB",
   "clienteNombre": "Juana Pérez", "clienteTelefono": "...", "clienteDireccion": "...",
+  "metodoEnvio": "ZONA_NORTE", "costoEnvio": 3000,
   "total": 47001.5, "fechaConfirmacion": null, "createdAt": "...", "updatedAt": "...",
   "cantidadItems": 2
 }

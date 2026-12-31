@@ -20,6 +20,17 @@ export const PRODUCT_SORT_OPTIONS = [
 // Carrito
 export const CART_MAX_QTY = 99
 
+// Forma de entrega "retiro personal": no pide dirección (precios y opciones vienen de GET /envios)
+export const SHIPPING_PICKUP = 'RETIRO'
+
+// Nombres para el panel admin (los mismos que devuelve GET /envios)
+export const SHIPPING_METHOD = {
+  ZONA_NORTE: 'Envío a zona norte',
+  DENTRO_CIRCUNVALACION: 'Envío dentro de circunvalación',
+  FUERA_CIRCUNVALACION: 'Envío fuera de circunvalación',
+  RETIRO: 'Retiro personal',
+}
+
 // Colores de producto (README backend 4.5 y 7.2): mismo precio, stock por color
 export const COLOR_MAX = 30
 export const COLOR_NAME_MAX = 50

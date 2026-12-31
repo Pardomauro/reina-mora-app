@@ -25,17 +25,21 @@ export const formatCodigoPedido = (id: number) => `RM-${String(id).padStart(6, '
 /**
  * Crea el pedido con sus items y le asigna el código correlativo a partir
  * del id autoincremental (dentro de la misma transacción).
+ * El total es la suma de los items más `costoEnvio` (0 si no hay envío).
  */
 export async function crearPedidoConItems(
   tx: Tx,
-  datos: Omit<Prisma.PedidoUncheckedCreateInput, 'codigo' | 'total' | 'items'>,
+  datos: Omit<Prisma.PedidoUncheckedCreateInput, 'codigo' | 'total' | 'items' | 'costoEnvio'> & {
+    costoEnvio?: Prisma.Decimal;
+  },
   items: ItemSnapshot[],
 ) {
   const itemsData = items.map((i) => ({
     ...i,
     subtotal: i.precioUnitario.mul(i.cantidad),
   }));
-  const total = itemsData.reduce((acc, i) => acc.add(i.subtotal), new Prisma.Decimal(0));
+  const subtotal = itemsData.reduce((acc, i) => acc.add(i.subtotal), new Prisma.Decimal(0));
+  const total = subtotal.add(datos.costoEnvio ?? 0);
 
   const creado = await tx.pedido.create({
     data: {

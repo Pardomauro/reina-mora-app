@@ -14,7 +14,7 @@ import TextLink from '../../components/ui/TextLink'
 import { useRefreshPending } from '../../hooks/useAdminOutlet'
 import { useFetch } from '../../hooks/useFetch'
 import { adminOrdersService } from '../../services/adminOrdersService'
-import { ORDER_ORIGIN } from '../../utils/constants'
+import { ORDER_ORIGIN, SHIPPING_METHOD } from '../../utils/constants'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { whatsappLink } from '../../utils/phone'
 
@@ -106,7 +106,9 @@ function OrderItems({ order }) {
   const withCost = items.filter((item) => item.costoUnitario !== null && item.costoUnitario !== undefined)
   const missingCost = items.length - withCost.length
   const totalCost = round2(withCost.reduce((sum, item) => sum + item.costoUnitario * item.cantidad, 0))
-  const profit = round2(order.total - totalCost)
+  // El envío se cobra pero no es venta de productos: no entra en la ganancia
+  const shippingCost = order.costoEnvio ?? 0
+  const profit = round2(order.total - shippingCost - totalCost)
   const isSale = IS_SALE.includes(order.estado)
 
   const columns = [
@@ -166,9 +168,17 @@ function OrderItems({ order }) {
       <p className="text-caption text-muted">Precios (con el descuento que tenían) y costos tomados al momento del pedido.</p>
 
       <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-y-s6 text-body tabular-nums">
+        {order.metodoEnvio && (
+          <>
+            <dt className="text-muted">Productos</dt>
+            <dd className="text-right text-muted">{formatCurrency(round2(order.total - shippingCost))}</dd>
+            <dt className="text-muted">Envío</dt>
+            <dd className="text-right text-muted">{shippingCost > 0 ? formatCurrency(shippingCost) : 'Sin costo'}</dd>
+          </>
+        )}
         <dt>Total</dt>
         <dd className="text-right text-body-lg">{formatCurrency(order.total)}</dd>
-        <dt className="text-muted">Costo</dt>
+        <dt className="text-muted">Costo{order.metodoEnvio ? ' de productos' : ''}</dt>
         <dd className="text-right text-muted">{formatCurrency(totalCost)}</dd>
         <dt className="border-t border-ink pt-s6">{isSale ? 'Ganancia' : 'Ganancia estimada'}</dt>
         <dd className="border-t border-ink pt-s6 text-right">{formatCurrency(profit)}</dd>
@@ -246,6 +256,15 @@ function CustomerSection({ order, onSaved }) {
                     WhatsApp
                   </TextLink>
                 </>
+              )}
+            </p>
+          )}
+          {order.metodoEnvio && (
+            <p>
+              <span className="text-muted">Entrega: </span>
+              {SHIPPING_METHOD[order.metodoEnvio] ?? order.metodoEnvio}
+              {order.metodoEnvio === 'RETIRO' && (
+                <span className="text-small text-muted"> · mandale la ubicación por WhatsApp</span>
               )}
             </p>
           )}

@@ -1,6 +1,6 @@
 // Validaciones del front que replican las reglas del backend
 
-import { COLOR_MAX, COLOR_NAME_MAX, DISCOUNT_MAX, DISCOUNT_MAX_IDS, DISCOUNT_MIN, STOCK_MAX } from './constants'
+import { COLOR_MAX, COLOR_NAME_MAX, DISCOUNT_MAX, DISCOUNT_MAX_IDS, DISCOUNT_MIN, SHIPPING_PICKUP, STOCK_MAX } from './constants'
 import { moneyError } from './forms'
 
 const PHONE_RE = /^\+?[\d\s()-]+$/ // igual que TELEFONO_REGEX del backend (+ solo al inicio)
@@ -13,7 +13,8 @@ function lengthError(value, min, max, label) {
 }
 
 /**
- * @param {{nombreApellido, telefono, direccion}} values
+ * @param {{nombreApellido, telefono, direccion, metodoEnvio}} values
+ * La dirección es obligatoria salvo con retiro personal.
  * @returns {Record<string, string>} errores por campo (vacío si es válido)
  */
 export function validateCheckout(values) {
@@ -35,10 +36,15 @@ export function validateCheckout(values) {
     if (error) errors.telefono = error
   }
 
-  if (!direccion) errors.direccion = 'Ingresá la dirección de entrega.'
-  else {
-    const error = lengthError(direccion, 5, 255, 'La dirección')
-    if (error) errors.direccion = error
+  if (!values.metodoEnvio) errors.metodoEnvio = 'Elegí cómo querés recibir el pedido.'
+
+  // Con retiro personal no se pide dirección
+  if (values.metodoEnvio !== SHIPPING_PICKUP) {
+    if (!direccion) errors.direccion = 'Ingresá la dirección de entrega.'
+    else {
+      const error = lengthError(direccion, 5, 255, 'La dirección')
+      if (error) errors.direccion = error
+    }
   }
 
   return errors

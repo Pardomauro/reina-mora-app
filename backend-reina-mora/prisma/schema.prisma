@@ -27,6 +27,14 @@ enum OrigenPedido {
   MANUAL // cargado por el admin (venta presencial, etc.)
 }
 
+// Cómo recibe el pedido el cliente de la tienda (precios en src/pedidos/envios.ts)
+enum MetodoEnvio {
+  ZONA_NORTE
+  DENTRO_CIRCUNVALACION // dentro del anillo de circunvalación
+  FUERA_CIRCUNVALACION // fuera del anillo de circunvalación
+  RETIRO // retira personalmente; la ubicación se manda por WhatsApp
+}
+
 enum TipoPerdida {
   ROTURA
   ROBO
@@ -194,7 +202,11 @@ model Pedido {
   notas             String?      @db.Text // notas internas del admin
   estado            EstadoPedido @default(PENDIENTE)
   origen            OrigenPedido @default(WEB)
-  total             Decimal      @db.Decimal(10, 2)
+  // Envío elegido en la tienda. null en ventas manuales y pedidos anteriores a los envíos.
+  metodoEnvio       MetodoEnvio? @map("metodo_envio")
+  // Costo del envío congelado al encargar. Está incluido en total, pero no cuenta como venta.
+  costoEnvio        Decimal      @default(0) @map("costo_envio") @db.Decimal(10, 2)
+  total             Decimal      @db.Decimal(10, 2) // productos + envío
   fechaConfirmacion DateTime?    @map("fecha_confirmacion") // fecha de la venta (para gráficos)
   createdAt         DateTime     @default(now()) @map("created_at")
   updatedAt         DateTime     @updatedAt @map("updated_at")

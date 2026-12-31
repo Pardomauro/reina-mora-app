@@ -84,7 +84,6 @@ export class PedidosService {
           clienteNombre: dto.nombreApellido,
           clienteTelefono: dto.telefono,
           clienteDireccion: dto.direccion,
-          clienteEmail: dto.email,
           estado: EstadoPedido.PENDIENTE,
           origen: OrigenPedido.WEB,
         },

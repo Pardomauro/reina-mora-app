@@ -96,7 +96,7 @@ Todos los errores tienen esta forma:
 `message` puede ser un **string** o un **array de strings** (errores de validación de varios campos):
 
 ```json
-{ "statusCode": 400, "message": ["Teléfono inválido", "Email inválido"], "error": "Bad Request" }
+{ "statusCode": 400, "message": ["Teléfono inválido", "Ingresá una dirección válida"], "error": "Bad Request" }
 ```
 
 Los mensajes de negocio están en español y se pueden mostrar al usuario tal cual.
@@ -124,7 +124,7 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 
 ### 4.2 Encargar pedido → WhatsApp
 
-1. El visitante completa el formulario: nombre y apellido, teléfono, dirección y email.
+1. El visitante completa el formulario: nombre y apellido, teléfono y dirección. No se pide email.
 2. El frontend envía `POST /api/pedidos` con esos datos y el `cartToken`.
 3. La API:
    - valida stock y disponibilidad;
@@ -139,7 +139,6 @@ Los mensajes de negocio están en español y se pueden mostrar al usuario tal cu
 *Nombre:* Juana Pérez
 *Teléfono:* +54 9 11 5555-1234
 *Dirección:* Av. Siempreviva 742, CABA
-*Email:* juana@test.com
 
 *Productos:*
 • 3 x Almohadón — $45.001,50
@@ -360,8 +359,7 @@ Body (todos obligatorios):
   "cartToken": "6f1c2a1e-....",
   "nombreApellido": "Juana Pérez",
   "telefono": "+54 9 11 5555-1234",
-  "direccion": "Av. Siempreviva 742, CABA",
-  "email": "juana@test.com"
+  "direccion": "Av. Siempreviva 742, CABA"
 }
 ```
 
@@ -370,7 +368,6 @@ Body (todos obligatorios):
 | `nombreApellido` | 3–150 caracteres |
 | `telefono` | 6–30 caracteres: dígitos, espacios, `+`, `-`, `()` |
 | `direccion` | 5–255 caracteres |
-| `email` | email válido (se guarda en minúsculas) |
 
 Respuesta:
 
@@ -520,7 +517,7 @@ Cada cambio de precio se registra solo en el historial:
 | GET | `/` | — | listado paginado (más nuevos primero) |
 | GET | `/:id` | — | detalle con items |
 | POST | `/` | ver abajo | **venta manual** (queda CONFIRMADA) |
-| PATCH | `/:id` | `{ "clienteNombre"?, "clienteTelefono"?, "clienteDireccion"?, "clienteEmail"?, "notas"? }` | corregir datos del cliente y notas internas |
+| PATCH | `/:id` | `{ "clienteNombre"?, "clienteTelefono"?, "clienteDireccion"?, "notas"? }` | corregir datos del cliente y notas internas |
 | PATCH | `/:id/estado` | `{ "estado": "CONFIRMADO" }` | cambiar estado (ver [transiciones](#43-gestión-del-pedido-admin)) |
 
 Filtros del listado: `estado` (`PENDIENTE`, `CONFIRMADO`, `ENTREGADO`, `CANCELADO`), `origen` (`WEB`, `MANUAL`), `desde` / `hasta` (por fecha de creación), `buscar` (código, nombre o teléfono), `page` y `limit`.
@@ -530,7 +527,7 @@ Fila del listado:
 ```json
 {
   "id": 1, "codigo": "RM-000001", "estado": "PENDIENTE", "origen": "WEB",
-  "clienteNombre": "Juana Pérez", "clienteTelefono": "...", "clienteDireccion": "...", "clienteEmail": "...",
+  "clienteNombre": "Juana Pérez", "clienteTelefono": "...", "clienteDireccion": "...",
   "total": 47001.5, "fechaConfirmacion": null, "createdAt": "...", "updatedAt": "...",
   "cantidadItems": 2
 }
@@ -562,7 +559,7 @@ Venta manual:
 | Campo | Regla |
 |---|---|
 | `clienteNombre` | obligatorio |
-| `clienteTelefono`, `clienteDireccion`, `clienteEmail`, `notas` | opcionales |
+| `clienteTelefono`, `clienteDireccion`, `notas` | opcionales |
 | `fecha` | opcional (por defecto ahora); no puede ser futura |
 | `items` | 1–50 items, sin repetir producto + color; `cantidad` entre 1 y 999 |
 | `colorId` | obligatorio si el producto se vende por color; el stock se descuenta de ese color |

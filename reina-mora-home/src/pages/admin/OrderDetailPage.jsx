@@ -250,7 +250,6 @@ function CustomerSection({ order, onSaved }) {
             </p>
           )}
           {order.clienteDireccion && <p>{order.clienteDireccion}</p>}
-          {order.clienteEmail && <TextLink href={`mailto:${order.clienteEmail}`}>{order.clienteEmail}</TextLink>}
         </div>
       )}
     </section>

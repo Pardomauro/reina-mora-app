@@ -13,7 +13,7 @@ function lengthError(value, min, max, label) {
 }
 
 /**
- * @param {{nombreApellido, telefono, direccion, email}} values
+ * @param {{nombreApellido, telefono, direccion}} values
  * @returns {Record<string, string>} errores por campo (vacío si es válido)
  */
 export function validateCheckout(values) {
@@ -21,7 +21,6 @@ export function validateCheckout(values) {
   const nombre = values.nombreApellido.trim()
   const telefono = values.telefono.trim()
   const direccion = values.direccion.trim()
-  const email = values.email.trim()
 
   if (!nombre) errors.nombreApellido = 'Ingresá tu nombre y apellido.'
   else {
@@ -41,9 +40,6 @@ export function validateCheckout(values) {
     const error = lengthError(direccion, 5, 255, 'La dirección')
     if (error) errors.direccion = error
   }
-
-  if (!email) errors.email = 'Ingresá tu email.'
-  else if (!EMAIL_RE.test(email)) errors.email = 'El email no es válido.'
 
   return errors
 }
@@ -139,7 +135,7 @@ export function validateColors(colors) {
  * Datos del cliente en venta manual / corrección de pedido (README 7.3).
  * Solo el nombre es obligatorio; el resto se valida si viene.
  */
-export function validateOrderCustomer({ clienteNombre, clienteTelefono, clienteDireccion, clienteEmail }) {
+export function validateOrderCustomer({ clienteNombre, clienteTelefono, clienteDireccion }) {
   const errors = {}
   const name = clienteNombre.trim()
   if (!name) errors.clienteNombre = 'El nombre es obligatorio.'
@@ -154,9 +150,6 @@ export function validateOrderCustomer({ clienteNombre, clienteTelefono, clienteD
   }
 
   if (clienteDireccion.trim().length > 255) errors.clienteDireccion = 'La dirección puede tener hasta 255 caracteres.'
-
-  const email = clienteEmail.trim()
-  if (email && (!EMAIL_RE.test(email) || email.length > 150)) errors.clienteEmail = 'El email no es válido.'
 
   return errors
 }

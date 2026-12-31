@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
+import { IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 export const TELEFONO_REGEX = /^\+?[0-9\s()-]{6,30}$/;
@@ -22,9 +22,4 @@ export class CrearPedidoDto {
   @IsString()
   @Length(5, 255, { message: 'Ingresá una dirección válida' })
   direccion: string;
-
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @IsEmail({}, { message: 'Email inválido' })
-  @MaxLength(150)
-  email: string;
 }

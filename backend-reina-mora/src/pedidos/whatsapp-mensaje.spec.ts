@@ -22,7 +22,6 @@ describe('mensaje de WhatsApp', () => {
       clienteNombre: 'Juana Pérez',
       clienteTelefono: '1155551234',
       clienteDireccion: null,
-      clienteEmail: 'juana@test.com',
       total: D(47001.5),
       items: [
         { nombreProducto: 'Almohadón', nombreColor: null, cantidad: 3, subtotal: D(45001.5), descuento: null },
@@ -34,6 +33,7 @@ describe('mensaje de WhatsApp', () => {
     const msg = armarMensajePedido(pedido);
     expect(msg).toContain('*Pedido:* RM-000007');
     expect(msg).toContain('*Dirección:* -');
+    expect(msg).not.toContain('Email');
     expect(msg).toContain('• 3 x Almohadón — $45.001,50\n');
     expect(msg).toContain('• 1 x Vela — $2.000 (20 % off)');
     expect(msg).toContain('• 2 x Repasador (Rojo) — $0');

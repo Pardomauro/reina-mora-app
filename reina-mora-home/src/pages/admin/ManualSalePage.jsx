@@ -14,7 +14,7 @@ import { hasErrors, parseMoney } from '../../utils/forms'
 import { withColor } from '../../utils/product'
 import { validateOrderCustomer, validateSaleItems } from '../../utils/validation'
 
-const INITIAL_CUSTOMER = { clienteNombre: '', clienteTelefono: '', clienteDireccion: '', clienteEmail: '' }
+const INITIAL_CUSTOMER = { clienteNombre: '', clienteTelefono: '', clienteDireccion: '' }
 
 /** Precio efectivo de un ítem: el especial si es válido, si no el actual (con el descuento vigente). */
 function unitPrice(item) {
@@ -91,7 +91,6 @@ export default function ManualSalePage() {
     }
     if (customer.clienteTelefono.trim()) payload.clienteTelefono = customer.clienteTelefono.trim()
     if (customer.clienteDireccion.trim()) payload.clienteDireccion = customer.clienteDireccion.trim()
-    if (customer.clienteEmail.trim()) payload.clienteEmail = customer.clienteEmail.trim().toLowerCase()
     if (notas.trim()) payload.notas = notas.trim()
     if (fecha && fecha !== toISODate()) payload.fecha = dateInputToApi(fecha)
 
@@ -205,7 +204,6 @@ export default function ManualSalePage() {
             <Input label="Nombre" name="clienteNombre" required maxLength={150} placeholder="Ej.: Venta en feria" value={customer.clienteNombre} onChange={handleCustomer} error={errors.clienteNombre} />
             <Input label="Teléfono (opcional)" name="clienteTelefono" type="tel" maxLength={30} value={customer.clienteTelefono} onChange={handleCustomer} error={errors.clienteTelefono} />
             <Input label="Dirección (opcional)" name="clienteDireccion" maxLength={255} value={customer.clienteDireccion} onChange={handleCustomer} error={errors.clienteDireccion} />
-            <Input label="Email (opcional)" name="clienteEmail" type="email" maxLength={150} value={customer.clienteEmail} onChange={handleCustomer} error={errors.clienteEmail} />
           </div>
         </section>
 

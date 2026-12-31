@@ -18,7 +18,7 @@ export default function CartDrawer() {
         <span className="eyebrow">Total</span>
         <span className="font-serif text-heading-sm tabular-nums">{formatCurrency(total)}</span>
       </div>
-      <p className="text-caption text-muted">El pago y la entrega se coordinan por WhatsApp.</p>
+      <p className="text-caption text-muted">El envío se elige en el siguiente paso. El pago y la entrega se coordinan por WhatsApp.</p>
       {hasStockIssues && <p className="text-small">— Revisá los productos marcados antes de encargar.</p>}
       <div className="mt-s6 flex flex-col gap-s12">
         {hasStockIssues ? (

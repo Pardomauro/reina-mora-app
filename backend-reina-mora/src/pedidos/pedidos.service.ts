@@ -4,6 +4,7 @@ import { precioDeVenta } from '../common/utils/descuento.js';
 import { EstadoPedido, OrigenPedido } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CrearPedidoDto } from './dto/crear-pedido.dto.js';
+import { costoDeEnvio } from './envios.js';
 import {
   crearPedidoConItems,
   elegirColor,
@@ -83,7 +84,9 @@ export class PedidosService {
         {
           clienteNombre: dto.nombreApellido,
           clienteTelefono: dto.telefono,
-          clienteDireccion: dto.direccion,
+          clienteDireccion: dto.direccion || null,
+          metodoEnvio: dto.metodoEnvio,
+          costoEnvio: costoDeEnvio(dto.metodoEnvio),
           estado: EstadoPedido.PENDIENTE,
           origen: OrigenPedido.WEB,
         },

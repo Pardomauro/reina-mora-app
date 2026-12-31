@@ -99,7 +99,7 @@ export class EstadisticasService {
   private async totales(rango: Rango) {
     const whereVentas = this.whereVentas(rango);
     const [ventasAgg, items, perdidasAgg] = await Promise.all([
-      this.prisma.pedido.aggregate({ where: whereVentas, _sum: { total: true }, _count: { _all: true } }),
+      this.prisma.pedido.aggregate({ where: whereVentas, _sum: { total: true, costoEnvio: true }, _count: { _all: true } }),
       this.prisma.itemPedido.findMany({
         where: { pedido: whereVentas },
         select: { costoUnitario: true, cantidad: true },
@@ -110,7 +110,8 @@ export class EstadisticasService {
       }),
     ]);
 
-    const ventas = ventasAgg._sum.total ?? cero();
+    // El envío se cobra pero no es venta de productos: se excluye de ventas y ganancia.
+    const ventas = (ventasAgg._sum.total ?? cero()).sub(ventasAgg._sum.costoEnvio ?? cero());
     const cantidadVentas = ventasAgg._count._all;
     const { costo, unidadesSinCosto } = costoDeItems(items);
     const perdidas = perdidasAgg._sum.monto ?? cero();
@@ -144,6 +145,7 @@ export class EstadisticasService {
         select: {
           fechaConfirmacion: true,
           total: true,
+          costoEnvio: true,
           items: { select: { costoUnitario: true, cantidad: true } },
         },
       }),
@@ -160,7 +162,7 @@ export class EstadisticasService {
     for (const p of pedidos) {
       const b = buckets.get(claveDe(p.fechaConfirmacion!));
       if (!b) continue;
-      b.ventas = b.ventas.add(p.total);
+      b.ventas = b.ventas.add(p.total.sub(p.costoEnvio)); // sin el envío
       b.cantidadVentas++;
       b.costo = b.costo.add(costoDeItems(p.items).costo);
     }

@@ -4,11 +4,13 @@ import ColorSwatch from '../../components/store/ColorSwatch'
 import EmptyState from '../../components/store/EmptyState'
 import Price from '../../components/store/Price'
 import ProductImage from '../../components/store/ProductImage'
+import ErrorMessage from '../../components/ui/ErrorMessage'
 import Loader from '../../components/ui/Loader'
 import TextButton from '../../components/ui/TextButton'
 import TextLink from '../../components/ui/TextLink'
 import { useCart } from '../../hooks/useCart'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useFetch } from '../../hooks/useFetch'
 import { orderService } from '../../services/orderService'
 import { formatCurrency } from '../../utils/format'
 import { cartItemKey } from '../../utils/product'
@@ -22,6 +24,11 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState(null)
   const [order, setOrder] = useState(null)
+  const [metodoEnvio, setMetodoEnvio] = useState('')
+
+  const shipping = useFetch(({ signal }) => orderService.getShippingOptions({ signal }), [])
+  const selectedShipping = shipping.data?.find((option) => option.metodo === metodoEnvio)
+  const shippingCost = selectedShipping?.costo ?? 0
 
   // Precios y stock actualizados al entrar
   useEffect(() => {
@@ -74,12 +81,21 @@ export default function CheckoutPage() {
       <div className="mt-s36 grid gap-s24 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-s36">
         <div className="card p-s24 md:p-s36">
           <h2 className="mb-s24 text-heading-sm">Datos de contacto y entrega</h2>
-          <CheckoutForm
-            onSubmit={handleSubmit}
-            submitting={submitting}
-            disabled={hasStockIssues}
-            serverError={serverError}
-          />
+          {shipping.error ? (
+            <ErrorMessage error={shipping.error} onRetry={shipping.reload} />
+          ) : shipping.loading ? (
+            <Loader label="Cargando formas de entrega…" />
+          ) : (
+            <CheckoutForm
+              onSubmit={handleSubmit}
+              submitting={submitting}
+              disabled={hasStockIssues}
+              serverError={serverError}
+              shippingOptions={shipping.data ?? []}
+              metodoEnvio={metodoEnvio}
+              onMetodoEnvioChange={setMetodoEnvio}
+            />
+          )}
         </div>
 
         <aside className="card h-fit p-s24 md:p-s30 lg:sticky lg:top-28">
@@ -117,9 +133,28 @@ export default function CheckoutPage() {
             ))}
           </ul>
 
+          <dl className="mt-s12 flex flex-col gap-s6 border-t border-line-soft pt-s12 text-body">
+            <div className="flex items-baseline justify-between gap-s12">
+              <dt className="text-muted">Productos</dt>
+              <dd className="tabular-nums">{formatCurrency(total)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-s12">
+              <dt className="text-muted">Envío</dt>
+              <dd className="text-right tabular-nums">
+                {!selectedShipping ? (
+                  <span className="text-small text-muted">Elegí una forma de entrega</span>
+                ) : shippingCost > 0 ? (
+                  formatCurrency(shippingCost)
+                ) : (
+                  'Sin costo'
+                )}
+              </dd>
+            </div>
+          </dl>
+
           <div className="mt-s12 flex items-baseline justify-between border-t border-ink pt-s18">
             <span className="eyebrow">Total</span>
-            <span className="font-serif text-heading tabular-nums">{formatCurrency(total)}</span>
+            <span className="font-serif text-heading tabular-nums">{formatCurrency(total + shippingCost)}</span>
           </div>
 
           {hasStockIssues && (

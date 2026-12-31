@@ -22,6 +22,8 @@ describe('mensaje de WhatsApp', () => {
       clienteNombre: 'Juana Pérez',
       clienteTelefono: '1155551234',
       clienteDireccion: null,
+      metodoEnvio: null,
+      costoEnvio: D(0),
       total: D(47001.5),
       items: [
         { nombreProducto: 'Almohadón', nombreColor: null, cantidad: 3, subtotal: D(45001.5), descuento: null },
@@ -38,6 +40,35 @@ describe('mensaje de WhatsApp', () => {
     expect(msg).toContain('• 1 x Vela — $2.000 (20 % off)');
     expect(msg).toContain('• 2 x Repasador (Rojo) — $0');
     expect(msg).toContain('*Total:* $47.001,50');
+  });
+
+  const conEnvio = (metodoEnvio: string, costo: number, direccion: string | null) =>
+    ({
+      codigo: 'RM-000008',
+      clienteNombre: 'Juana Pérez',
+      clienteTelefono: '1155551234',
+      clienteDireccion: direccion,
+      metodoEnvio,
+      costoEnvio: D(costo),
+      total: D(20000 + costo),
+      items: [{ nombreProducto: 'Mantel', nombreColor: null, cantidad: 1, subtotal: D(20000), descuento: null }],
+    }) as unknown as PedidoConItems;
+
+  it('con envío muestra la opción, la dirección, el subtotal, el envío y el total con envío', () => {
+    const msg = armarMensajePedido(conEnvio('DENTRO_CIRCUNVALACION', 6000, 'Bv. Oroño 1000'));
+    expect(msg).toContain('*Entrega:* Envío dentro de circunvalación');
+    expect(msg).toContain('*Dirección:* Bv. Oroño 1000');
+    expect(msg).toContain('*Subtotal:* $20.000');
+    expect(msg).toContain('*Envío:* $6.000');
+    expect(msg).toContain('*Total:* $26.000');
+  });
+
+  it('con retiro no pide dirección y el envío es sin costo', () => {
+    const msg = armarMensajePedido(conEnvio('RETIRO', 0, null));
+    expect(msg).toContain('*Entrega:* Retiro personal (necesito la ubicación exacta para retirar)');
+    expect(msg).not.toContain('*Dirección:*');
+    expect(msg).toContain('*Envío:* sin costo');
+    expect(msg).toContain('*Total:* $20.000');
   });
 
   it('el link codifica el texto para la URL', () => {

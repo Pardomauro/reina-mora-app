@@ -1,3 +1,5 @@
+import { MetodoEnvio } from '../generated/prisma/client.js';
+import { opcionEnvio } from './envios.js';
 import { nombreConColor } from './pedidos.helpers.js';
 import type { PedidoConItems } from './pedidos.mapper.js';
 
@@ -20,18 +22,37 @@ export function armarMensajePedido(pedido: PedidoConItems): string {
       (i.descuento ? ` (${i.descuento} % off)` : ''),
   );
 
+  const envio = pedido.metodoEnvio ? opcionEnvio(pedido.metodoEnvio) : null;
+  const costoEnvio = pedido.costoEnvio.toNumber();
+  const retira = envio?.metodo === MetodoEnvio.RETIRO;
+
+  // Con retiro no hace falta dirección: el cliente pide la ubicación para pasar a buscarlo.
+  const lineasEntrega = !envio
+    ? [`*Dirección:* ${pedido.clienteDireccion ?? '-'}`]
+    : retira
+      ? [`*Entrega:* ${envio.nombre} (necesito la ubicación exacta para retirar)`]
+      : [`*Entrega:* ${envio.nombre}`, `*Dirección:* ${pedido.clienteDireccion ?? '-'}`];
+
+  const lineasTotales = envio
+    ? [
+        `*Subtotal:* ${formatMonto(pedido.total.sub(pedido.costoEnvio).toNumber())}`,
+        `*Envío:* ${costoEnvio > 0 ? formatMonto(costoEnvio) : 'sin costo'}`,
+        `*Total:* ${formatMonto(pedido.total.toNumber())}`,
+      ]
+    : [`*Total:* ${formatMonto(pedido.total.toNumber())}`];
+
   return [
     '¡Hola Reina Mora! Quiero encargar este pedido:',
     '',
     `*Pedido:* ${pedido.codigo}`,
     `*Nombre:* ${pedido.clienteNombre}`,
     `*Teléfono:* ${pedido.clienteTelefono ?? '-'}`,
-    `*Dirección:* ${pedido.clienteDireccion ?? '-'}`,
+    ...lineasEntrega,
     '',
     '*Productos:*',
     ...lineasProductos,
     '',
-    `*Total:* ${formatMonto(pedido.total.toNumber())}`,
+    ...lineasTotales,
   ].join('\n');
 }
 

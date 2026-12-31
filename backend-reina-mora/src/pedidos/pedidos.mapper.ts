@@ -17,6 +17,8 @@ function camposBase(p: PedidoConConteo | PedidoConItems) {
     clienteNombre: p.clienteNombre,
     clienteTelefono: p.clienteTelefono,
     clienteDireccion: p.clienteDireccion,
+    metodoEnvio: p.metodoEnvio,
+    costoEnvio: toNumber(p.costoEnvio),
     total: toNumber(p.total),
     fechaConfirmacion: p.fechaConfirmacion,
     createdAt: p.createdAt,
@@ -56,6 +58,8 @@ export function toPedidoPublico(p: PedidoConItems) {
     codigo: p.codigo,
     estado: p.estado,
     clienteNombre: p.clienteNombre,
+    metodoEnvio: p.metodoEnvio,
+    costoEnvio: toNumber(p.costoEnvio),
     total: toNumber(p.total),
     items: p.items.map((i) => ({
       nombreProducto: i.nombreProducto,

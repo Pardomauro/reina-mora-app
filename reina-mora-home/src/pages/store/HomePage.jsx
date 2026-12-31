@@ -1,13 +1,19 @@
 import logo from '../../assets/logo-reina-mora.webp'
 import CategoryCard from '../../components/store/CategoryCard'
 import EmptyState from '../../components/store/EmptyState'
-import ProductGrid from '../../components/store/ProductGrid'
+import ProductCard from '../../components/store/ProductCard'
+import { ProductCardSkeleton } from '../../components/store/ProductGrid'
+import Carousel from '../../components/ui/Carousel'
 import ErrorMessage from '../../components/ui/ErrorMessage'
 import TextLink from '../../components/ui/TextLink'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFetch } from '../../hooks/useFetch'
 import { catalogService } from '../../services/catalogService'
 import { SITE } from '../../utils/constants'
+
+// Ancho de cada tarjeta del carrusel: en celular se asoma la siguiente para invitar a deslizar
+const CATEGORY_ITEM = 'w-[62%] sm:w-[40%] md:w-[calc((100%-48px)/3)] lg:w-[calc((100%-72px)/4)]'
+const PRODUCT_ITEM = 'w-[66%] sm:w-[42%] md:w-[calc((100%-48px)/3)] lg:w-[calc((100%-72px)/4)]'
 
 const HOW_TO_BUY = [
   { title: 'Elegí', text: 'Recorré la tienda y agregá al carrito los productos que quieras.' },
@@ -72,11 +78,11 @@ export default function HomePage() {
               Ver todo
             </TextLink>
           </header>
-          <div className="grid grid-cols-2 gap-s12 px-s18 md:grid-cols-3 md:gap-s24 md:px-s30 lg:grid-cols-4">
+          <Carousel label="Categorías" itemClassName={CATEGORY_ITEM}>
             {categories.data.map((category) => (
               <CategoryCard key={category.id} category={category} />
             ))}
-          </div>
+          </Carousel>
         </section>
       )}
 
@@ -103,7 +109,11 @@ export default function HomePage() {
                   Ver todo
                 </TextLink>
               </header>
-              <ProductGrid products={showcase.data?.products} loading={showcase.loading} />
+              <Carousel label={showcase.data?.title ?? 'Destacados'} itemClassName={PRODUCT_ITEM}>
+                {showcase.loading && !hasProducts
+                  ? Array.from({ length: 4 }, (_, index) => <ProductCardSkeleton key={index} />)
+                  : showcase.data.products.map((product) => <ProductCard key={product.id} product={product} />)}
+              </Carousel>
             </>
           )
         )}

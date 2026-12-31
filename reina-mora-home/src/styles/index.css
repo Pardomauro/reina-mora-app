@@ -195,6 +195,14 @@
     @apply rounded-t-[2px] rounded-b-[10px] bg-cream text-ink hover:bg-paper;
   }
 
+  /* Oculta la barra de scroll (carruseles): se sigue pudiendo desplazar */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   /* "Saltar al contenido": invisible hasta recibir foco con el teclado */
   .skip-link {
     @apply sr-only focus:not-sr-only focus:fixed focus:top-s12 focus:left-s12 focus:z-[60] focus:rounded-[var(--radius-control)] focus:bg-cream focus:px-s18 focus:py-s12 focus:text-body focus:underline;
